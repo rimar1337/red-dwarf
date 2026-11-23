@@ -390,3 +390,102 @@ html, :host {
     --color-placeholder: var(--color-gray-600);
   }
 }
+
+/* Responsive overlays (src/components/ActionSheet.tsx) */
+
+/* M3 menu container: elevation level 2, anchored scale-in. */
+.rd-menu-panel {
+  transform-origin: var(--radix-popover-content-transform-origin);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.3),
+    0 4px 8px 3px rgba(0, 0, 0, 0.15);
+}
+
+@media (prefers-color-scheme: dark) {
+  .rd-menu-panel {
+    box-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.5),
+      0 4px 8px 3px rgba(0, 0, 0, 0.35);
+  }
+}
+
+/* M3 bottom sheet drag handle: on-surface-variant. */
+.rd-sheet-handle {
+  background-color: var(--color-gray-500);
+}
+
+@media (prefers-color-scheme: dark) {
+  .rd-sheet-handle {
+    background-color: var(--color-gray-400);
+  }
+}
+
+.rd-sheet-panel {
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes rd-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rd-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes rd-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes rd-menu-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.rd-sheet-overlay[data-state="open"] {
+  animation: rd-overlay-in 160ms ease-out;
+}
+
+.rd-menu-panel[data-state="open"] {
+  animation: rd-menu-in 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.rd-sheet-panel[data-state="open"] {
+  animation: rd-sheet-in 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (min-width: 640px) {
+  .rd-sheet-panel.rd-sheet-modal[data-state="open"] {
+    animation: rd-dialog-in 160ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-sheet-overlay[data-state="open"],
+  .rd-menu-panel[data-state="open"],
+  .rd-sheet-panel[data-state="open"] {
+    animation: none;
+  }
+}

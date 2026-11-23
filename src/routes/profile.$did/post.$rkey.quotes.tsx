@@ -108,10 +108,24 @@ function RouteComponent() {
     return allQuotes.flatMap((r) => `at://${r.did}/${r.collection}/${r.rkey}`);
   }, [allQuotes]);
 
+  const totalWithoutMedia = infiniteQuotesDataWithoutMedia?.pages[0]?.total;
+  const totalWithMedia = infiniteQuotesDataWithMedia?.pages[0]?.total;
+  const totalQuotes =
+    totalWithoutMedia === undefined && totalWithMedia === undefined
+      ? undefined
+      : Number(totalWithoutMedia ?? 0) + Number(totalWithMedia ?? 0);
+
   return (
     <>
       <Header
-        title={`Quotes`}
+        title="Quotes"
+        subtitle={
+          totalQuotes === undefined
+            ? undefined
+            : `${totalQuotes.toLocaleString()} ${
+                totalQuotes === 1 ? "quote" : "quotes"
+              }`
+        }
         backButtonCallback={() => {
           if (window.history.length > 1) {
             window.history.back();

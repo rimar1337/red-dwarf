@@ -10,7 +10,6 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import DOMPurify from "dompurify";
 import { useAtom } from "jotai";
-import { DropdownMenu } from "radix-ui";
 import { HoverCard } from "radix-ui";
 import * as React from "react";
 import { useEffect, useState } from "react";
@@ -58,6 +57,7 @@ import {
 } from "~/utils/useQuery";
 
 import { PostEmbeds, PostEmbedViewContext } from "./PostEmbeds";
+import { ActionSheet, ActionSheetItem } from "./ActionSheet";
 import {
   btnstyle,
   fullDateTimeFormat,
@@ -1281,6 +1281,7 @@ export function UniversalPostRenderer({
   const [retweetUri, setRetweetUri] = useState<string | undefined>(
     post.viewer?.repost,
   );
+  const [repostMenuOpen, setRepostMenuOpen] = useState(false);
   const { liked, toggle, backfill } = useFastLike(post.uri, post.cid);
 
   const agentDid = agent?.did;
@@ -2171,19 +2172,24 @@ export function UniversalPostRenderer({
                     <IconMdiCommentOutline />
                     {post.replyCount}
                   </HitSlopButton>
-                  <DropdownMenu.Root modal={false}>
-                    <DropdownMenu.Trigger asChild>
-                      <div
+                  <ActionSheet
+                    open={repostMenuOpen}
+                    onOpenChange={setRepostMenuOpen}
+                    title="Repost"
+                    trigger={
+                      <button
+                        type="button"
+                        aria-label="Repost or quote post"
+                        onClick={(e) => e.stopPropagation()}
                         style={{
                           ...btnstyle,
                           ...(hasRetweeted ? { color: "#5CEFAA" } : {}),
                         }}
-                        aria-label="Repost or quote post"
-                        className={
+                        className={`border-0 bg-transparent p-0 text-inherit ${
                           (redactWhileLoading_content &&
                             "animate-pulse blur") ||
-                          undefined
-                        }
+                          ""
+                        }`}
                       >
                         {hasRetweeted ? (
                           <IconMdiRepeat color="#5CEFAA" />
@@ -2191,40 +2197,29 @@ export function UniversalPostRenderer({
                           <IconMdiRepeat />
                         )}
                         {post.repostCount ?? 0}
-                      </div>
-                    </DropdownMenu.Trigger>
-
-                    <DropdownMenu.Portal>
-                      <DropdownMenu.Content
-                        align="start"
-                        sideOffset={5}
-                        className="bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 w-32 z-50 overflow-hidden"
-                      >
-                        <DropdownMenu.Item
-                          onSelect={repostOrUnrepostPost}
-                          className="px-3 py-2 text-sm flex items-center gap-2 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:bg-gray-100 dark:focus:bg-gray-700"
-                        >
-                          <IconMdiRepeat
-                            className={hasRetweeted ? "text-green-400" : ""}
-                          />
-                          <span>{hasRetweeted ? "Undo Repost" : "Repost"}</span>
-                        </DropdownMenu.Item>
-
-                        <DropdownMenu.Item
-                          onSelect={() => {
-                            setComposerPost({
-                              kind: "quote",
-                              subject: post.uri,
-                            });
-                          }}
-                          className="px-3 py-2 text-sm flex items-center gap-2 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:bg-gray-100 dark:focus:bg-gray-700"
-                        >
-                          <IconMdiCommentOutline />
-                          <span>Quote</span>
-                        </DropdownMenu.Item>
-                      </DropdownMenu.Content>
-                    </DropdownMenu.Portal>
-                  </DropdownMenu.Root>
+                      </button>
+                    }
+                  >
+                    <ActionSheetItem
+                      icon={
+                        <IconMdiRepeat
+                          className={hasRetweeted ? "text-green-400" : ""}
+                        />
+                      }
+                      label={hasRetweeted ? "Undo repost" : "Repost"}
+                      onSelect={repostOrUnrepostPost}
+                    />
+                    <ActionSheetItem
+                      icon={<IconMdiCommentOutline />}
+                      label="Quote post"
+                      onSelect={() =>
+                        setComposerPost({
+                          kind: "quote",
+                          subject: post.uri,
+                        })
+                      }
+                    />
+                  </ActionSheet>
                   <HitSlopButton
                     onClick={() => {
                       toggle();

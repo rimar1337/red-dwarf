@@ -65,10 +65,20 @@ function RouteComponent() {
     );
   }, [infiniteLikesData]);
 
+  const total = infiniteLikesData?.pages[0]?.total;
+  const totalNumber = total === undefined ? undefined : Number(total);
+
   return (
     <>
       <Header
-        title={`Liked By`}
+        title="Likes"
+        subtitle={
+          totalNumber === undefined
+            ? undefined
+            : `${totalNumber.toLocaleString()} ${
+                totalNumber === 1 ? "like" : "likes"
+              }`
+        }
         backButtonCallback={() => {
           if (window.history.length > 1) {
             window.history.back();

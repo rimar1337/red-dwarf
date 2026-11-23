@@ -6,10 +6,12 @@ import { isAtTopAtom } from "~/utils/atoms";
 export function Header({
   backButtonCallback,
   title,
+  subtitle,
   bottomBorderDisabled,
 }: {
   backButtonCallback?: () => void;
   title?: string;
+  subtitle?: string;
   bottomBorderDisabled?: boolean;
 }) {
   // const router = useRouter();
@@ -17,7 +19,7 @@ export function Header({
   //const what = router.history.
   return (
     <div
-      className={`flex items-center gap-3 px-3 py-3 h-[52px] sticky top-0 bg-[var(--header-bg-light)] dark:bg-[var(--header-bg-dark)] z-10 border-0 ${!bottomBorderDisabled && "sm:border-b"} ${!isAtTop && !bottomBorderDisabled && "shadow-sm"} sm:shadow-none sm:dark:bg-gray-950 sm:bg-white border-gray-200 dark:border-gray-700`}
+      className={`flex items-center gap-3 px-3 h-[52px] sticky top-0 bg-[var(--header-bg-light)] dark:bg-[var(--header-bg-dark)] z-10 border-0 ${subtitle ? "py-1" : "py-3"} ${!bottomBorderDisabled && "sm:border-b"} ${!isAtTop && !bottomBorderDisabled && "shadow-sm"} sm:shadow-none sm:dark:bg-gray-950 sm:bg-white border-gray-200 dark:border-gray-700`}
     >
       {backButtonCallback ? (
         <Link
@@ -35,9 +37,16 @@ export function Header({
       ) : (
         <div className="w-[0px]" />
       )}
-      <span className="text-[21px] sm:text-[19px] sm:font-semibold font-roboto">
-        {title}
-      </span>
+      <div className="min-w-0 flex-1">
+        <span className="block truncate text-[21px] sm:text-[19px] sm:font-semibold font-roboto">
+          {title}
+        </span>
+        {subtitle ? (
+          <span className="block truncate text-xs leading-tight text-gray-500 dark:text-gray-400">
+            {subtitle}
+          </span>
+        ) : null}
+      </div>
     </div>
   );
 }

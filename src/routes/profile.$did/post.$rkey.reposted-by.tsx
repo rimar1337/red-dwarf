@@ -65,10 +65,20 @@ function RouteComponent() {
     );
   }, [infiniteRepostsData]);
 
+  const total = infiniteRepostsData?.pages[0]?.total;
+  const totalNumber = total === undefined ? undefined : Number(total);
+
   return (
     <>
       <Header
-        title={`Reposted By`}
+        title="Reposts"
+        subtitle={
+          totalNumber === undefined
+            ? undefined
+            : `${totalNumber.toLocaleString()} ${
+                totalNumber === 1 ? "repost" : "reposts"
+              }`
+        }
         backButtonCallback={() => {
           if (window.history.length > 1) {
             window.history.back();

@@ -10,6 +10,10 @@ import { loadable } from "jotai/utils";
 import React, { useLayoutEffect } from "react";
 
 import { Header } from "~/components/Header";
+import {
+  PostInteractionsHeadingTrigger,
+  PostInteractionsMenu,
+} from "~/components/PostInteractionsMenu";
 import { UniversalPostRendererATURILoader } from "~/components/UniversalPostRenderer";
 import {
   appviewUrlAtom,
@@ -272,6 +276,19 @@ export function ProfilePostComponent({
             ?.records || 0
         : null,
     );
+  }, [links]);
+
+  const interactionCounts = React.useMemo(() => {
+    const all = links?.links;
+    const posts = all?.["app.bsky.feed.post"];
+    return {
+      likes: all?.["app.bsky.feed.like"]?.[".subject.uri"]?.records,
+      reposts: all?.["app.bsky.feed.repost"]?.[".subject.uri"]?.records,
+      quotes: posts
+        ? (posts[".embed.record.uri"]?.records ?? 0) +
+          (posts[".embed.record.record.uri"]?.records ?? 0)
+        : undefined,
+    };
   }, [links]);
 
   const { data: opreplies } = useQueryConstellation(
@@ -609,15 +626,13 @@ export function ProfilePostComponent({
               paddingBottom: "20dvh",
             }}
           >
-            <div
-              className="text-gray-500 dark:text-gray-400 text-sm font-bold"
-              style={{
-                fontSize: 18,
-                margin: "12px 16px 12px 16px",
-                fontWeight: 600,
-              }}
-            >
-              Replies
+            <div style={{ margin: "12px 16px 12px 16px" }}>
+              <PostInteractionsMenu
+                did={did}
+                rkey={rkey}
+                counts={interactionCounts}
+                trigger={<PostInteractionsHeadingTrigger />}
+              />
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
               {replyAturis.length > 0 &&
