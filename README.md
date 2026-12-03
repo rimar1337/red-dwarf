@@ -1,9 +1,9 @@
 # Red Dwarf
-Red Dwarf is a Bluesky client that does not depend on Bluesky’s AppView servers.
+Experience Bluesky under a different light.
 
-It preserves authoritative independence by fetching records directly from each user’s PDS (via [Slingshot](https://slingshot.microcosm.blue/))
-and reconstructing relationships through backlinks (via [Constellation](https://constellation.microcosm.blue/)), 
-while optionally using AppView as an optimization layer when available.
+Red Dwarf is meant to be forked. A community can run its own instance, brand it, and grow the features its members want.
+
+Reading records straight from each user’s PDS (via [Slingshot](https://slingshot.microcosm.blue/)) and rebuilding relationships from backlinks (via [Constellation](https://constellation.microcosm.blue/)) makes that practical. An instance isn’t tied to one operator’s servers.
 
 ![screenshot of red dwarf](/public/screenshot.jpg)
 
@@ -33,6 +33,13 @@ you probably dont need to change these
 # VITE_DEV_HANDLE_RESOLVER=https://bsky.social
 ```
 if you do want to change these, i recommend changing both of these to your own PDS url. i separate the prod and dev urls so that you can change it as needed. here i separated it because if the prod resolver and prod url shares the same domain itll error and prevent logins
+
+## Server
+
+the golang-based backend pieces live in their own monorepo: labelmerge (the label provider behind `HOST_LABELMERGE`), the at-uri list service, backstream, and an appview that is still on hold.
+
+- tangled (primary): https://tangled.org/whey.party/red-dwarf-server
+- github (mirror): https://github.com/rimar1337/red-dwarf-server
 
 ## useQuery
 Red Dwarf has been upgraded from its original bespoke caching system to Tanstack Query (react query). this migration was done to achieve a more robust and maintainable approach to data fetching and caching and state synchronization. ive seen serious performance gains from this switch! 

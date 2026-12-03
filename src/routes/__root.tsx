@@ -80,7 +80,7 @@ export const Route = createRootRouteWithContext<{
       },
       ...seo({
         title: HOST_TITLE,
-        description: `Distributed Bluesky Client`,
+        description: `Experience Bluesky under a different light`,
       }),
     ],
     links: [

@@ -35,11 +35,11 @@ export const HOST_DESCRIPTION = "The official flagship hosted Red Dwarf instance
 export const __APP__HOST_ABOUT_MARKDOWN = `
 ## About Red Dwarf
 
-Red Dwarf is a Bluesky client that does not depend on Bluesky’s AppView servers.
+Experience Bluesky under a different light.
 
-It preserves authoritative independence by fetching records directly from each user’s PDS (via Slingshot)
-and reconstructing relationships through backlinks (via Constellation), 
-while optionally using AppView as an optimization layer when available.
+Red Dwarf is meant to be forked. A community can take it, run its own instance, set its own branding, and over time grow its own community-centric features.
+
+It reads records directly from users’ PDS and rebuilds relationships from backlinks, so an instance isn’t tied to a single operator’s servers. That independence is what makes forking practical.
 
 ## Hosting Your Own Instance
 
@@ -56,17 +56,17 @@ Instructions for setup, and configuration are included in the repository.
 export const __INSTANCE__HOST_ABOUT_MARKDOWN = `
 ## About this instance
 
-reddwarf.app is the flagship hosted instance of Red Dwarf, a Bluesky application built to provide an independent social experience. 
+reddwarf.app is the flagship hosted instance of Red Dwarf, a Bluesky application built for communities to run their own social spaces. 
 This hosted instance mandates Bluesky Moderation to limit moderation scope and keep resources focused on developing Red Dwarf software.
 
 
 ## About Red Dwarf
 
-Red Dwarf is a Bluesky client that does not depend on Bluesky’s AppView servers.
+Experience Bluesky under a different light.
 
-It preserves authoritative independence by fetching records directly from each user’s PDS (via Slingshot)
-and reconstructing relationships through backlinks (via Constellation), 
-while optionally using AppView as an optimization layer when available.
+Red Dwarf is meant to be forked. A community can take it, run its own instance, set its own branding, and over time grow its own community-centric features.
+
+It reads records directly from users’ PDS and rebuilds relationships from backlinks, so an instance isn’t tied to a single operator’s servers. That independence is what makes forking practical.
 
 ## Hosting Your Own Instance
 
@@ -89,7 +89,7 @@ export const HOST_UNAUTHED_DEFAULT_FEEDS = [
   "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot"
 ]
 
-export const HOST_LOGIN_BLURB = "Experience Bluesky under a different light" //todo dont be corny
+export const HOST_LOGIN_BLURB = "Experience Bluesky under a different light"
 export const HOST_SIGNUP_PDS = false // false-able string
 
 // very important. if this is empty the app will refuse to load anything
