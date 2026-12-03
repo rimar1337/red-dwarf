@@ -16,10 +16,12 @@ const PROD_URL = env.VITE_PROD_URL;
 const DEV_URL = env.VITE_DEV_URL;
 const PORT = Number(env.VITE_PORT);
 
-const PROD_HANDLE_RESOLVER_PDS =
-  env.VITE_PROD_HANDLE_RESOLVER || "https://selfhosted.social";
-const DEV_HANDLE_RESOLVER_PDS =
-  env.VITE_DEV_HANDLE_RESOLVER || "https://bsky.social";
+// Login depends on Slingshot staying up. Most PDSes resolve handles through the
+// Bluesky AppView, which makes a PDS URL worse for this.
+const PROD_HANDLE_RESOLVER =
+  env.VITE_PROD_HANDLE_RESOLVER || "https://slingshot.microcosm.blue";
+const DEV_HANDLE_RESOLVER =
+  env.VITE_DEV_HANDLE_RESOLVER || "https://slingshot.microcosm.blue";
 
 if (!PROD_URL || !DEV_URL || !PORT) {
   throw new Error(
@@ -57,8 +59,8 @@ export default defineConfig({
     generateMetadataPlugin({
       prod: PROD_URL,
       dev: DEV_URL,
-      prodResolver: PROD_HANDLE_RESOLVER_PDS,
-      devResolver: DEV_HANDLE_RESOLVER_PDS,
+      prodResolver: PROD_HANDLE_RESOLVER,
+      devResolver: DEV_HANDLE_RESOLVER,
     }),
     TanStackRouterVite({ autoCodeSplitting: true }),
     viteReact({

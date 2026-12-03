@@ -4,7 +4,7 @@ import {
 } from "@atproto/oauth-client-browser";
 
 import resolvers from "../../public/resolvers.json" with { type: "json" };
-const handleResolverPDS = resolvers.resolver || "https://bsky.social";
+const handleResolver = resolvers.resolver || "https://slingshot.microcosm.blue";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore this should be fine ? the vite plugin should generate this before errors
@@ -15,7 +15,7 @@ export const oauthEvents = new EventTarget()
 export const oauthClient = new BrowserOAuthClient({
   // The type assertion is needed because the static import isn't strictly typed
   clientMetadata: clientMetadata as ClientMetadata,
-  handleResolver: handleResolverPDS,
+  handleResolver,
   onDelete: (sub, cause) => {
     oauthEvents.dispatchEvent(
       new CustomEvent('deleted', { detail: { sub, cause } }),

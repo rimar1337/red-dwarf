@@ -3,7 +3,7 @@ Experience Bluesky under a different light.
 
 Red Dwarf is meant to be forked. A community can run its own instance, brand it, and grow the features its members want.
 
-Reading records straight from each user’s PDS (via [Slingshot](https://slingshot.microcosm.blue/)) and rebuilding relationships from backlinks (via [Constellation](https://constellation.microcosm.blue/)) makes that practical. An instance isn’t tied to one operator’s servers.
+It reads records straight from each user’s PDS (via [Slingshot](https://slingshot.microcosm.blue/)) and constructs relationships from backlinks (via [Constellation](https://constellation.microcosm.blue/)) and other options that enable further composability.
 
 ![screenshot of red dwarf](/public/screenshot.jpg)
 

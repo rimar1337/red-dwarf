@@ -39,7 +39,7 @@ Experience Bluesky under a different light.
 
 Red Dwarf is meant to be forked. A community can take it, run its own instance, set its own branding, and over time grow its own community-centric features.
 
-It reads records directly from users’ PDS and rebuilds relationships from backlinks, so an instance isn’t tied to a single operator’s servers. That independence is what makes forking practical.
+It reads records directly from users’ PDS and rebuilds relationships from backlinks, so an instance isn’t tied to a single operator’s servers.
 
 ## Hosting Your Own Instance
 
@@ -66,7 +66,7 @@ Experience Bluesky under a different light.
 
 Red Dwarf is meant to be forked. A community can take it, run its own instance, set its own branding, and over time grow its own community-centric features.
 
-It reads records directly from users’ PDS and rebuilds relationships from backlinks, so an instance isn’t tied to a single operator’s servers. That independence is what makes forking practical.
+It reads records directly from users’ PDS and rebuilds relationships from backlinks, so an instance isn’t tied to a single operator’s servers.
 
 ## Hosting Your Own Instance
 

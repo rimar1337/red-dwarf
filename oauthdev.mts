@@ -27,7 +27,7 @@ export const generateClientMetadata = (appOrigin: string) => {
 export function generateMetadataPlugin({
   prod,
   dev,
-  prodResolver = "https://bsky.social",
+  prodResolver = "https://slingshot.microcosm.blue",
   devResolver = prodResolver,
 }: {
   prod: string;
