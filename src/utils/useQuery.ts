@@ -517,14 +517,18 @@ export function constructFeedSkeletonQuery(options?: {
           },
         });
         if (!res.ok)
-          throw new Error(`Authenticated feed fetch failed: ${res.statusText}`);
+          throw new Error(
+            `Authenticated feed fetch failed: ${res.status} ${res.statusText}`.trim(),
+          );
         return (await res.json()) as ATPAPI.AppBskyFeedGetFeedSkeleton.OutputSchema;
       } else {
         // Unauthenticated flow (using a public PDS/AppView)
         const url = `https://discover.bsky.app/xrpc/app.bsky.feed.getFeedSkeleton?feed=${encodeURIComponent(feedUri)}`;
         const res = await fetch(url);
         if (!res.ok)
-          throw new Error(`Public feed fetch failed: ${res.statusText}`);
+          throw new Error(
+            `Public feed fetch failed: ${res.status} ${res.statusText}`.trim(),
+          );
         return (await res.json()) as ATPAPI.AppBskyFeedGetFeedSkeleton.OutputSchema;
       }
     },
@@ -712,13 +716,17 @@ export function constructInfiniteFeedSkeletonQuery(options: {
           },
         });
         if (!res.ok)
-          throw new Error(`Authenticated feed fetch failed: ${res.statusText}`);
+          throw new Error(
+            `Authenticated feed fetch failed: ${res.status} ${res.statusText}`.trim(),
+          );
         return (await res.json()) as FeedSkeletonPage;
       } else {
         const url = `https://${unauthedfeedurl ? unauthedfeedurl : "discover.bsky.app"}/xrpc/app.bsky.feed.getFeedSkeleton?feed=${encodeURIComponent(feedUri)}${cursorParam}`;
         const res = await fetch(url);
         if (!res.ok)
-          throw new Error(`Public feed fetch failed: ${res.statusText}`);
+          throw new Error(
+            `Public feed fetch failed: ${res.status} ${res.statusText}`.trim(),
+          );
         return (await res.json()) as FeedSkeletonPage;
       }
     },
