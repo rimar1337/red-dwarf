@@ -18,6 +18,7 @@ import {
   defaultLycanURL,
   defaultslingshotURL,
   defaultVideoCDN,
+  devModeAtom,
   enableAppViewAtom,
   //enableBetaLabelersAtom,
   enableBitesAtom,
@@ -229,6 +230,14 @@ export function Settings() {
           "Prioritize using an AppView to fetch posts before using microcosm"
         }
         //init={false}
+      />
+      <div className="h-4" />
+      <SwitchSetting
+        atom={devModeAtom}
+        title={"Developer Mode"}
+        description={
+          "Show copy DID and AT-URI actions in the post and profile menus"
+        }
       />
       <div
         className={`${isAppViewEnabled ? "" : "opacity-50  pointer-events-none"}`}

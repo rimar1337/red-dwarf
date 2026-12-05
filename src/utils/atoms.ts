@@ -149,6 +149,8 @@ export const enableWafrnTextAtom = atomWithStorage<boolean>(
   false,
 );
 
+export const devModeAtom = atomWithStorage<boolean>("devModeAtom", false);
+
 export const enableAppViewAtom = atomWithStorage<boolean>(
   "enableAppViewAtom",
   true,

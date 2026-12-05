@@ -12,6 +12,7 @@ import {
 } from "~/../policy";
 import defaultpfp from "~/../public/defaultpfp.png";
 import { Header } from "~/components/Header";
+import { ProfileActionsMenu } from "~/components/ProfileActionsMenu";
 import {
   ReusableTabRoute,
   useReusableTabScrollRestore,
@@ -32,6 +33,7 @@ import {
   imgCDNAtom,
   profileChipsAtom,
 } from "~/utils/atoms";
+import { toggleBlock } from "~/utils/blockState";
 import {
   toggleFollow,
   useGetFollowState,
@@ -54,7 +56,6 @@ import {
 } from "~/utils/useQuery";
 // README this weird manual import is required because icon auto imports in this file (and some other files) are broken
 // for some reason which i dont know.
-import IconMdiMoreHoriz from "~icons/mdi/more-horiz.jsx";
 import IconMdiShieldOutline from "~icons/mdi/shield-outline.jsx";
 
 import { renderSnack } from "../__root";
@@ -74,7 +75,7 @@ function ProfileComponent() {
   const { did } = Route.useParams();
   const { agent } = useAuth();
   // defer const navigate = useNavigate();
-  // defer const queryClient = useQueryClient();
+  const queryClient = useQueryClient();
   const {
     data: identity,
     isLoading: isIdentityLoading,
@@ -306,6 +307,14 @@ function ProfileComponent() {
               <NotificationItem
                 notification={authorDid || did}
                 blocking={"unblock"}
+                onUnblock={() =>
+                  toggleBlock({
+                    agent: agent ?? undefined,
+                    targetDid: authorDid,
+                    blockUri: userBlocksAuthor.uris[0],
+                    queryClient,
+                  })
+                }
               />
             )}
             {/* {authorBlocksUser.uris.length > 0 && (<div className="p-4">User Blocking You</div>)} */}
@@ -417,18 +426,11 @@ function ProfileComponent() {
             also save it persistently
           */}
           <FollowButton targetdidorhandle={did} />
-          <button
-            className="rounded-full h-10 w-10 text-[15px] flex justify-center items-center bg-gray-300 dark:bg-gray-600 hover:bg-gray-400 dark:hover:bg-gray-500 transition-colors"
-            onClick={() => {
-              renderSnack({
-                title: "Not Implemented Yet",
-                description: "Sorry...",
-                //button: { label: 'Try Again', onClick: () => console.log('whatever') },
-              });
-            }}
-          >
-            <IconMdiMoreHoriz />
-          </button>
+          <ProfileActionsMenu
+            did={resolvedDid ?? did}
+            handle={resolvedHandle ?? did}
+            blockUri={userBlocksAuthor.uris[0]}
+          />
         </div>
 
         {/* Info Card */}

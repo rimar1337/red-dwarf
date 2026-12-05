@@ -57,6 +57,7 @@ import {
 } from "~/utils/useQuery";
 
 import { PostEmbeds, PostEmbedViewContext } from "./PostEmbeds";
+import { PostActionsMenu } from "./PostActionsMenu";
 import { ActionSheet, ActionSheetItem } from "./ActionSheet";
 import {
   btnstyle,
@@ -2158,6 +2159,7 @@ export function UniversalPostRenderer({
                   className="text-gray-500 dark:text-gray-400"
                 >
                   <HitSlopButton
+                    aria-label="Reply"
                     onClick={() => {
                       setComposerPost({ kind: "reply", parent: post.uri });
                     }}
@@ -2221,6 +2223,7 @@ export function UniversalPostRenderer({
                     />
                   </ActionSheet>
                   <HitSlopButton
+                    aria-label={liked ? "Unlike" : "Like"}
                     onClick={() => {
                       toggle();
                     }}
@@ -2242,6 +2245,7 @@ export function UniversalPostRenderer({
                   </HitSlopButton>
                   <div style={{ display: "flex", gap: 8 }}>
                     <HitSlopButton
+                      aria-label="Copy link to post"
                       onClick={async (e) => {
                         e.stopPropagation();
                         try {
@@ -2267,17 +2271,13 @@ export function UniversalPostRenderer({
                     >
                       <IconMdiShareVariant />
                     </HitSlopButton>
-                    <HitSlopButton
-                      onClick={() => {
-                        renderSnack({
-                          title: "Not implemented yet...",
-                        });
-                      }}
-                    >
-                      <span style={btnstyle}>
-                        <IconMdiMoreHoriz />
-                      </span>
-                    </HitSlopButton>
+                    <PostActionsMenu
+                      uri={post.uri}
+                      text={(post.record as { text?: string }).text ?? ""}
+                      authorDid={post.author.did}
+                      authorHandle={post.author.handle}
+                      blockUri={userBlocksAuthor.uris[0]}
+                    />
                   </div>
                 </div>
               )}

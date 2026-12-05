@@ -566,12 +566,14 @@ export function NotificationItem({
   notification,
   labeler,
   blocking = undefined,
+  onUnblock,
   disablefollow = false,
   labelererror,
 }: {
   notification: string;
   labeler?: boolean | string;
   blocking?: "unblock" | "blocked";
+  onUnblock?: () => void;
   disablefollow?: boolean;
   labelererror?: string;
 }) {
@@ -673,6 +675,10 @@ export function NotificationItem({
       {blocking === "unblock" && (
         <button
           onClick={() => {
+            if (onUnblock) {
+              onUnblock();
+              return;
+            }
             renderSnack({
               title: "Sorry... Unblocking is not implemented yet",
               description: "You can use another app to unblock",

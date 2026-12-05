@@ -199,52 +199,51 @@ export function randomString(length = 8) {
   ).join("");
 }
 
-export function HitSlopButton({
-  onClick,
-  children,
-  style = {},
-  ...rest
-}: React.HTMLAttributes<HTMLSpanElement> & {
-  onClick?: (e: React.MouseEvent) => void;
-  children: React.ReactNode;
-  style?: React.CSSProperties;
-}) {
+export const HitSlopButton = React.forwardRef<
+  HTMLButtonElement,
+  React.ButtonHTMLAttributes<HTMLButtonElement>
+>(function HitSlopButton(
+  { children, style, className, onClick, ...rest },
+  ref,
+) {
   return (
-    <span
+    <button
+      ref={ref}
+      type="button"
+      {...rest}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick?.(e);
+      }}
+      className={className}
       style={{
         position: "relative",
         display: "inline-block",
         cursor: "pointer",
+        background: "none",
+        border: 0,
+        padding: 0,
+        color: "inherit",
+        font: "inherit",
+        lineHeight: "inherit",
+        WebkitTapHighlightColor: "transparent",
+        ...style,
       }}
     >
       <span
+        aria-hidden="true"
         style={{
           position: "absolute",
           top: -8,
           left: -8,
           right: -8,
           bottom: -8,
-          zIndex: 0,
-        }}
-        onClick={(e) => {
-          e.stopPropagation();
-          onClick?.(e);
         }}
       />
-      <span
-        style={{
-          ...style,
-          position: "relative",
-          zIndex: 1,
-          pointerEvents: "none",
-        }}
-        {...rest}
-      >
-        {children}
-      </span>
-    </span>
+      {children}
+    </button>
   );
-}
+});
 
 export const btnstyle = {
   display: "flex",

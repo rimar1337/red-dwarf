@@ -170,14 +170,16 @@ function BottomSheet({
           onPointerDown={(e) => e.stopPropagation()}
         >
           <div
-            className="flex shrink-0 touch-none justify-center pt-5 pb-1"
+            className={`flex shrink-0 touch-none justify-center pt-5 pb-1 ${modal ? "sm:hidden" : ""}`}
             aria-hidden="true"
             {...drag.handleProps}
           >
             <div className="rd-sheet-handle h-1 w-8 rounded-full" />
           </div>
 
-          <div className="shrink-0 px-6 pt-2 pb-3">
+          <div
+            className={`shrink-0 px-6 pb-3 ${modal ? "pt-2 sm:pt-6" : "pt-2"}`}
+          >
             <div className="text-[22px] leading-7 text-gray-900 dark:text-gray-100">
               {title}
             </div>
