@@ -1,6 +1,7 @@
 import * as ATPAPI from "@atproto/api";
 import {
   infiniteQueryOptions,
+  keepPreviousData,
   QueryClient,
   type QueryFunctionContext,
   queryOptions,
@@ -12,7 +13,7 @@ import {
 } from "@tanstack/react-query";
 import { create, windowScheduler } from "@yornaath/batshit";
 import { useAtom } from "jotai";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { HOST_LABELMERGE } from "~/../policy";
 import type {
@@ -23,11 +24,14 @@ import type {
 import { useAuth } from "~/providers/UnifiedAuthProvider";
 
 import {
+  appviewUrlAtom,
   constellationURLAtom,
   defaultslingshotURL,
   lycanURLAtom,
   slingshotURLAtom,
+  typeaheadURLAtom,
 } from "./atoms";
+import { searchActorsTypeahead, typeaheadBase } from "./typeahead";
 
 export function constructIdentityQuery(
   didorhandle?: string,
@@ -79,6 +83,44 @@ export function useQueryIdentity(didorhandle?: string): UseQueryResult<
 export function useQueryIdentity(didorhandle?: string) {
   const [slingshoturl] = useAtom(slingshotURLAtom);
   return useQuery(constructIdentityQuery(didorhandle, slingshoturl));
+}
+
+export function useActorTypeahead(query: string, enabled: boolean) {
+  const [typeaheadurl] = useAtom(typeaheadURLAtom);
+  const [appviewurl] = useAtom(appviewUrlAtom);
+  const term = useDebouncedValue(query.trim().replace(/^@+/, ""), 250);
+  const service = typeaheadBase(typeaheadurl);
+  const fallback = typeaheadBase(appviewurl);
+
+  return useQuery(
+    queryOptions({
+      queryKey: ["actorTypeahead", service, fallback, term],
+      queryFn: async () => {
+        if (service === undefined) return [];
+        try {
+          return await searchActorsTypeahead(service, term);
+        } catch (err) {
+          if (fallback === undefined || fallback === service) throw err;
+          return await searchActorsTypeahead(fallback, term);
+        }
+      },
+      enabled: enabled && service !== undefined && term.length >= 2,
+      staleTime: 60_000,
+      gcTime: 10 * 60_000,
+      refetchOnWindowFocus: false,
+      retry: 0,
+      placeholderData: keepPreviousData,
+    }),
+  );
+}
+
+function useDebouncedValue<T>(value: T, delay: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return debounced;
 }
 
 export function constructFastAVIdentityQuery(

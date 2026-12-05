@@ -17,6 +17,7 @@ import {
   defaultImgCDN,
   defaultLycanURL,
   defaultslingshotURL,
+  defaultTypeaheadURL,
   defaultVideoCDN,
   devModeAtom,
   enableAppViewAtom,
@@ -28,6 +29,7 @@ import {
   imgCDNAtom,
   lycanURLAtom,
   slingshotURLAtom,
+  typeaheadURLAtom,
   videoCDNAtom,
 } from "~/utils/atoms";
 import { localStoragePersister } from "~/utils/queryClient";
@@ -189,6 +191,11 @@ export function Settings() {
         description={"Enable text search across posts you've interacted with"}
         init={defaultLycanURL}
       />
+      <TextInputSetting
+        atom={typeaheadURLAtom}
+        title={"Typeahead Service"}
+        init={defaultTypeaheadURL}
+      />
 
       <SettingHeading title="Experimental" />
       <SwitchSetting
@@ -231,14 +238,6 @@ export function Settings() {
         }
         //init={false}
       />
-      <div className="h-4" />
-      <SwitchSetting
-        atom={devModeAtom}
-        title={"Developer Mode"}
-        description={
-          "Show copy DID and AT-URI actions in the post and profile menus"
-        }
-      />
       <div
         className={`${isAppViewEnabled ? "" : "opacity-50  pointer-events-none"}`}
       >
@@ -250,6 +249,14 @@ export function Settings() {
           init={defaultAppviewURL}
         />
       </div>
+      <div className="h-4" />
+      <SwitchSetting
+        atom={devModeAtom}
+        title={"Developer Mode"}
+        description={
+          "Show copy DID and AT-URI actions in the post and profile menus"
+        }
+      />
       <SettingHeading title="Cached Data" />
       <ClearCacheSetting />
       <p className="text-gray-500 dark:text-gray-400 py-4 px-4 text-sm border rounded-xl mx-4 mt-8 mb-4">

@@ -94,6 +94,12 @@ export const lycanURLAtom = atomWithStorage<string>(
   defaultLycanURL,
 );
 
+export const defaultTypeaheadURL = "https://typeahead.waow.tech";
+export const typeaheadURLAtom = atomWithStorage<string>(
+  "typeaheadURL",
+  defaultTypeaheadURL,
+);
+
 export const disabledLabelersAtom = atomWithStorage<string[]>(
   "disabledLabelers",
   [],
