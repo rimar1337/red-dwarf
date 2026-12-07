@@ -1,4 +1,3 @@
-import { AppBskyActorDefs } from "@atproto/api";
 import {
   createFileRoute,
   useLocation,
@@ -6,17 +5,13 @@ import {
 } from "@tanstack/react-router";
 import { useAtom } from "jotai";
 import * as React from "react";
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect } from "react";
 
 import { Header } from "~/components/Header";
 import { InfiniteCustomFeed } from "~/components/InfiniteCustomFeed";
 import { useAuth } from "~/providers/UnifiedAuthProvider";
-import {
-  feedScrollPositionsAtom,
-  isAtTopAtom,
-  quickAuthAtom,
-  selectedFeedUriAtom,
-} from "~/utils/atoms";
+import { feedScrollPositionsAtom, isAtTopAtom } from "~/utils/atoms";
+import { useHomeFeeds } from "~/utils/homeFeeds";
 //import { usePersistentStore } from "~/providers/PersistentStoreProvider";
 import {
   //constructArbitraryQuery,
@@ -24,11 +19,11 @@ import {
   //constructInfiniteFeedSkeletonQuery,
   //constructPostQuery,
   useQueryArbitrary,
-  useQueryIdentity,
-  useQueryPreferences,
 } from "~/utils/useQuery";
 
 import { FeedIcon } from "./feeds";
+
+const hideSingleUnauthedFeedSelector = true;
 
 export const Route = createFileRoute("/")({
   // loader: async ({ context }) => {
@@ -101,10 +96,7 @@ function PendingHome() {
 //  return <div></div>
 //}
 export function Home({ hidden = false }: { hidden?: boolean }) {
-  const {
-    agent,
-    status,
-  } = useAuth();
+  const { agent } = useAuth();
   const authed = !!agent?.did;
 
   // i dont remember why this is even here
@@ -163,65 +155,8 @@ export function Home({ hidden = false }: { hidden?: boolean }) {
 
   // const savedFeeds = savedFeedsPref?.items || [];
 
-  const [quickAuth, _] = useAtom(quickAuthAtom);
-  const isAuthRestoring = quickAuth ? status === "loading" : false;
-
-  const identityresultmaybe = useQueryIdentity(
-    !isAuthRestoring ? agent?.did : undefined,
-  );
-  const identity = identityresultmaybe?.data;
-
-  const prefsresultmaybe = useQueryPreferences({
-    agent: !isAuthRestoring ? (agent ?? undefined) : undefined,
-    pdsUrl: !isAuthRestoring ? identity?.pds : undefined,
-  });
-  const prefs = prefsresultmaybe?.data;
-
-  const savedFeeds = React.useMemo(() => {
-    const savedFeedsPref = prefs?.preferences?.find(
-      AppBskyActorDefs.isSavedFeedsPrefV2,
-    );
-    return savedFeedsPref?.items || [];
-  }, [prefs]);
-
-  const pinnedFeeds = React.useMemo(() => {
-    return savedFeeds.filter((feed: any) => feed.pinned);
-  }, [savedFeeds]);
-
-  const [persistentSelectedFeed, setPersistentSelectedFeed] =
-    useAtom(selectedFeedUriAtom);
-  const [unauthedSelectedFeed, setUnauthedSelectedFeed] = useState(
-    () => persistentSelectedFeed,
-  );
-  const isAuthLoading = status === "loading";
-  const selectedFeed =
-    agent?.did || isAuthLoading ? persistentSelectedFeed : unauthedSelectedFeed;
-  const setSelectedFeed =
-    agent?.did || isAuthLoading
-      ? setPersistentSelectedFeed
-      : setUnauthedSelectedFeed;
-
-  // /*mass comment*/ console.log("my selectedFeed is: ", selectedFeed);
-  React.useEffect(() => {
-    const fallbackFeed =
-      "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot";
-    if (authed) {
-      if (selectedFeed) return;
-      if (savedFeeds.length > 0) {
-        setSelectedFeed((prev) =>
-          prev && savedFeeds.some((f: any) => f.value === prev)
-            ? prev
-            : savedFeeds[0].value,
-        );
-      } else {
-        if (selectedFeed) return;
-        setSelectedFeed(fallbackFeed);
-      }
-    } else if (!isAuthLoading) {
-      if (selectedFeed) return;
-      setSelectedFeed(fallbackFeed);
-    }
-  }, [savedFeeds, authed, isAuthLoading, setSelectedFeed]);
+  const { feeds, selectedFeedUri, loaded, isRestoring, pdsUrl } =
+    useHomeFeeds();
 
   // React.useEffect(() => {
   //   if (loadering || !selectedFeed) return;
@@ -317,20 +252,20 @@ export function Home({ hidden = false }: { hidden?: boolean }) {
   }, [scrollPositions]);
 
   useLayoutEffect(() => {
-    if (isAuthRestoring) return;
-    const savedPosition = scrollPositions[selectedFeed ?? "null"] ?? 0;
+    if (isRestoring) return;
+    const savedPosition = scrollPositions[selectedFeedUri ?? "null"] ?? 0;
 
     window.scrollTo({ top: savedPosition, behavior: "instant" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedFeed, isAuthRestoring]);
+  }, [selectedFeedUri, isRestoring]);
 
   useLayoutEffect(() => {
-    if (!selectedFeed || isAuthRestoring) return;
+    if (!selectedFeedUri || isRestoring) return;
 
     const handleScroll = () => {
       scrollPositionsRef.current = {
         ...scrollPositionsRef.current,
-        [selectedFeed]: window.scrollY,
+        [selectedFeedUri]: window.scrollY,
       };
     };
 
@@ -340,14 +275,11 @@ export function Home({ hidden = false }: { hidden?: boolean }) {
 
       setScrollPositions(scrollPositionsRef.current);
     };
-  }, [isAuthRestoring, selectedFeed, setScrollPositions]);
+  }, [isRestoring, selectedFeedUri, setScrollPositions]);
 
-  const feedGengetrecordquery = useQueryArbitrary(
-    !isAuthRestoring ? (selectedFeed ?? undefined) : undefined,
-  );
-  const feedServiceDid = !isAuthRestoring
-    ? ((feedGengetrecordquery?.data?.value as any)?.did as string | undefined)
-    : undefined;
+  const feedGenRecord = useQueryArbitrary(selectedFeedUri ?? undefined);
+  const feedServiceDid = (feedGenRecord.data?.value as any)?.did as
+    string | undefined;
 
   // const {
   //   data: feedData,
@@ -363,29 +295,43 @@ export function Home({ hidden = false }: { hidden?: boolean }) {
 
   // const feed = feedData?.feed || [];
 
-  const isReadyForAuthedFeed =
-    !isAuthRestoring && authed && agent && identity?.pds && feedServiceDid;
-  const isReadyForUnauthedFeed = !isAuthRestoring && !authed && selectedFeed;
-
   const [isAtTop] = useAtom(isAtTopAtom);
 
   // todo terrible hack lmaoo (hack type: forcing following feed to fallback to rinds fresh feed)
+  // todo: make this configurable alongside support for bsky appview following feed later
   const selectedFeedComputed =
-    selectedFeed === "following"
+    selectedFeedUri === "following"
       ? "at://did:plc:mn45tewwnse5btfftvd3powc/app.bsky.feed.generator/rinds"
-      : selectedFeed;
+      : selectedFeedUri;
   const feedServiceDidComputed =
-    selectedFeed === "following" ? "did:web:rinds.whey.party" : feedServiceDid;
+    selectedFeedUri === "following"
+      ? "did:web:rinds.whey.party"
+      : feedServiceDid;
+
+  const selectedFeedServiceUrl = feeds.find(
+    (feed) => feed.value === selectedFeedUri,
+  )?.serviceUrl;
+
+  const feedReady =
+    !isRestoring &&
+    !!selectedFeedComputed &&
+    (authed
+      ? !!pdsUrl && !!feedServiceDidComputed
+      : !!selectedFeedServiceUrl || !!feedServiceDidComputed);
+
+  const showFeedSelector =
+    feeds.length > 0 &&
+    !(hideSingleUnauthedFeedSelector && !authed && feeds.length === 1);
 
   //${/*divide-y divide-gray-200 dark:divide-gray-800*/""}
   return (
     <div className={`relative flex flex-col ${hidden && "hidden"}`}>
-      {!isAuthRestoring && pinnedFeeds.length > 0 ? (
+      {showFeedSelector ? (
         <div
           className={`flex items-center px-4 py-2 h-[52px] sticky top-0 bg-[var(--header-bg-light)] dark:bg-[var(--header-bg-dark)] ${!isAtTop && "shadow-sm"} sm:shadow-none sm:bg-white sm:dark:bg-gray-950 z-10 border-0 sm:border-b border-gray-200 dark:border-gray-700 overflow-x-auto overflow-y-hidden scroll-thin`}
         >
-          {pinnedFeeds.map((item: any, idx: number) => {
-            return <FeedTabOnTop key={item} item={item} idx={idx} />;
+          {feeds.map((item, idx) => {
+            return <FeedTabOnTop key={item.value} item={item} idx={idx} />;
           })}
         </div>
       ) : (
@@ -404,34 +350,18 @@ export function Home({ hidden = false }: { hidden?: boolean }) {
         />
       ))} */}
 
-      {isAuthRestoring ||
-        (authed && (!identity?.pds || !feedServiceDidComputed) && (
-          <div className="p-4 text-center text-gray-500">
-            Preparing your feed...
-          </div>
-        ))}
-
-      {!isAuthRestoring && (isReadyForAuthedFeed || isReadyForUnauthedFeed) ? (
+      {!loaded || !feedReady ? (
+        <div className="p-4 text-center text-gray-500">
+          Preparing your feed...
+        </div>
+      ) : (
         <InfiniteCustomFeed
           key={selectedFeedComputed!}
           feedUri={selectedFeedComputed!}
-          pdsUrl={identity?.pds}
+          pdsUrl={pdsUrl}
           feedServiceDid={feedServiceDidComputed}
+          feedServiceUrl={selectedFeedServiceUrl}
         />
-      ) : // todo terrible hack lmaoo (hack type: forcing following feed to fallback to rinds fresh feed)
-      selectedFeed === "following" ? (
-        <InfiniteCustomFeed
-          key={
-            "at://did:plc:mn45tewwnse5btfftvd3powc/app.bsky.feed.generator/rinds"
-          }
-          feedUri={
-            "at://did:plc:mn45tewwnse5btfftvd3powc/app.bsky.feed.generator/rinds"
-          }
-          pdsUrl={identity?.pds}
-          feedServiceDid={"did:web:rinds.whey.party"}
-        />
-      ) : (
-        <div className="p-4 text-center text-gray-500">Loading.......</div>
       )}
       {/* {false && restoringScrollPosition && (
         <div className="fixed top-1/2 left-1/2 right-1/2">
@@ -456,10 +386,8 @@ export function FeedTabOnTop({
   const location = useLocation();
   const navigate = useNavigate();
   const isAtHome = location.pathname == "/" || location.pathname == "";
-  const [persistentSelectedFeed, setPersistentSelectedFeed] =
-    useAtom(selectedFeedUriAtom);
-  const selectedFeed = persistentSelectedFeed;
-  const setSelectedFeed = setPersistentSelectedFeed;
+  const { selectedFeedUri: selectedFeed, setSelectedFeedUri: setSelectedFeed } =
+    useHomeFeeds();
   const rkey = item.value.split("/").pop() || item.value;
   const isActive = selectedFeed === item.value && isAtHome;
   const { data: feedrecord } = useQueryArbitrary(item.value);

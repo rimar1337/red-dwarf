@@ -2,7 +2,6 @@
 
 // dont forget to run this
 // npx @tanstack/router-cli generate
-import { AppBskyActorDefs } from "@atproto/api";
 import type { QueryClient } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
@@ -29,7 +28,6 @@ import {
   HOST_SIGNUP_PDS,
   HOST_SUB_TITLE,
   HOST_TITLE,
-  HOST_UNAUTHED_DEFAULT_FEEDS,
 } from "~/../policy";
 import { Composer } from "~/components/Composer";
 import { DefaultCatchBoundary } from "~/components/DefaultCatchBoundary";
@@ -48,16 +46,12 @@ import {
   composerAtom,
   hueAtom,
   imgCDNAtom,
-  quickAuthAtom,
   useAtomCssVar,
 } from "~/utils/atoms";
+import { useHomeFeeds } from "~/utils/homeFeeds";
 import { seo } from "~/utils/seo";
 import { getAvatarUrl } from "~/utils/useHydrated";
-import {
-  useQueryIdentity,
-  useQueryPreferences,
-  useQueryProfile,
-} from "~/utils/useQuery";
+import { useQueryIdentity, useQueryProfile } from "~/utils/useQuery";
 
 declare const __INSTANCE_MODEL__: boolean;
 declare const __MODERATION_PAGE__: boolean;
@@ -781,8 +775,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             <Import />
           </div>
           <div className="px-4 pt-4 gap-4 flex flex-col max-h-[calc(100dvh - 80px)] overflow-y-auto">
-            {((!agent?.did && HOST_UNAUTHED_DEFAULT_FEEDS.length > 0) ||
-              !!agent?.did) && <FeedListDesktopSidebar />}
+            <FeedListDesktopSidebar />
             {!agent?.did && (
               <>
                 <span className=" text-gray-500 dark:text-gray-400 text-sm leading-tight">
@@ -1231,49 +1224,14 @@ export const ProfileSmall = ({
 };
 
 function FeedListDesktopSidebar() {
-  const { agent, status } = useAuth();
-  const [quickAuth] = useAtom(quickAuthAtom);
-  const isAuthRestoring = quickAuth ? status === "loading" : false;
-
-  const identityresultmaybe = useQueryIdentity(
-    !isAuthRestoring ? agent?.did : undefined,
-  );
-  const identity = identityresultmaybe?.data;
-
-  const prefsresultmaybe = useQueryPreferences({
-    agent: !isAuthRestoring ? (agent ?? undefined) : undefined,
-    pdsUrl: !isAuthRestoring ? identity?.pds : undefined,
-  });
-  const prefs = prefsresultmaybe?.data;
-
-  const savedFeeds = React.useMemo(() => {
-    const savedFeedsPref = prefs?.preferences?.find(
-      AppBskyActorDefs.isSavedFeedsPrefV2,
-    );
-    return savedFeedsPref?.items || [];
-  }, [prefs]);
-
-  const pinnedFeeds = React.useMemo(() => {
-    return savedFeeds.filter((feed: any) => feed.pinned);
-  }, [savedFeeds]);
-
-  const shimmedunautheddefault = HOST_UNAUTHED_DEFAULT_FEEDS.map(
-    (aturi: string, _idx /* defer */: number) => {
-      return {
-        value: aturi,
-        pinned: true,
-      };
-    },
-  );
-
-  const feedsmap = agent?.did ? pinnedFeeds : shimmedunautheddefault;
+  const { feeds } = useHomeFeeds();
 
   return (
     <div className="flex flex-col gap-1 items-start ">
-      {feedsmap.map((item: any, idx: number) => {
+      {feeds.map((item, idx) => {
         return (
           <FeedTabOnTop
-            key={item}
+            key={item.value}
             item={item}
             idx={idx}
             rightDesktopSidebar={true}

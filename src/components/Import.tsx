@@ -349,7 +349,6 @@ function handleImport({
     // continue
   }
 
-  // Plain text only becomes a search when a full text index is available.
   if (fullTextSearch) {
     navigate({ to: "/search", search: { q: trimmed } });
   }

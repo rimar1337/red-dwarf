@@ -526,12 +526,92 @@ export type linksAllResponse = {
   >;
 };
 
+const feedServiceCache = new Map<string, Promise<string>>();
+
+function didWebOrigin(did: string): string | undefined {
+  const prefix = "did:web:";
+  if (!did.startsWith(prefix)) return undefined;
+  const [host] = did.slice(prefix.length).split(":");
+  if (!host) return undefined;
+  return `https://${decodeURIComponent(host)}`;
+}
+
+function didWebDocumentUrl(did: string): string | undefined {
+  const origin = didWebOrigin(did);
+  if (origin === undefined) return undefined;
+  const [, ...path] = did.slice("did:web:".length).split(":");
+  return path.length === 0
+    ? `${origin}/.well-known/did.json`
+    : `${origin}/${path.map((segment) => decodeURIComponent(segment)).join("/")}/did.json`;
+}
+
+function feedServiceEndpoint(document: unknown): string | undefined {
+  if (document === null || typeof document !== "object") return undefined;
+  const services = (document as { service?: unknown }).service;
+  if (!Array.isArray(services)) return undefined;
+  for (const service of services) {
+    if (service === null || typeof service !== "object") continue;
+    const record = service as Record<string, unknown>;
+    const id = typeof record.id === "string" ? record.id : "";
+    const type = typeof record.type === "string" ? record.type : "";
+    const endpoint = record.serviceEndpoint;
+    if (id !== "#bsky_fg" && type !== "BskyFeedGenerator") continue;
+    if (typeof endpoint === "string" && endpoint.length > 0) return endpoint;
+  }
+  return undefined;
+}
+
+async function fetchFeedResource(url: string): Promise<Response> {
+  try {
+    return await fetch(url);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw error;
+    }
+    throw new Error("Request failed.");
+  }
+}
+
+async function resolveFeedService(
+  did: string,
+  options?: { useDumbSameDomainFallback?: boolean },
+): Promise<string> {
+  const documentUrl = didWebDocumentUrl(did);
+  const origin = didWebOrigin(did);
+  if (documentUrl === undefined || origin === undefined) {
+    throw new Error("This feed is not hosted on a did:web service.");
+  }
+  const cached = feedServiceCache.get(did);
+  if (cached !== undefined) return cached;
+  const pending = (async () => {
+    const res = await fetchFeedResource(documentUrl);
+    if (!res.ok) {
+      throw new Error(`Could not resolve the feed service (${res.status}).`);
+    }
+    const endpoint = feedServiceEndpoint(await res.json());
+    if (endpoint === undefined) {
+      throw new Error("The feed service document has no feed service.");
+    }
+    return endpoint.replace(/\/+$/, "");
+  })();
+  feedServiceCache.set(did, pending);
+  pending.catch(() => feedServiceCache.delete(did));
+  if (!options?.useDumbSameDomainFallback) return pending;
+  try {
+    return await pending;
+  } catch {
+    // assumes cors err and assumes service url you tryna get is on the same domain as the did web host
+    return origin;
+  }
+}
+
 export function constructFeedSkeletonQuery(options?: {
   feedUri: string;
   agent?: ATPAPI.Agent;
   isAuthed: boolean;
   pdsUrl?: string;
   feedServiceDid?: string;
+  feedServiceUrl?: string;
 }) {
   return queryOptions({
     // The query key includes all dependencies to ensure it refetches when they change
@@ -542,7 +622,14 @@ export function constructFeedSkeletonQuery(options?: {
     ],
     queryFn: async () => {
       if (!options) return undefined as undefined;
-      const { feedUri, agent, isAuthed, pdsUrl, feedServiceDid } = options;
+      const {
+        feedUri,
+        agent,
+        isAuthed,
+        pdsUrl,
+        feedServiceDid,
+        feedServiceUrl,
+      } = options;
       if (isAuthed) {
         // Authenticated flow
         if (!agent || !pdsUrl || !feedServiceDid) {
@@ -564,9 +651,18 @@ export function constructFeedSkeletonQuery(options?: {
           );
         return (await res.json()) as ATPAPI.AppBskyFeedGetFeedSkeleton.OutputSchema;
       } else {
-        // Unauthenticated flow (using a public PDS/AppView)
-        const url = `https://discover.bsky.app/xrpc/app.bsky.feed.getFeedSkeleton?feed=${encodeURIComponent(feedUri)}`;
-        const res = await fetch(url);
+        const endpoint =
+          feedServiceUrl ??
+          (feedServiceDid
+            ? await resolveFeedService(feedServiceDid, {
+                useDumbSameDomainFallback: true,
+              })
+            : undefined);
+        if (endpoint === undefined) {
+          throw new Error("Missing feed service for public feed fetch.");
+        }
+        const url = `${endpoint}/xrpc/app.bsky.feed.getFeedSkeleton?feed=${encodeURIComponent(feedUri)}`;
+        const res = await fetchFeedResource(url);
         if (!res.ok)
           throw new Error(
             `Public feed fetch failed: ${res.status} ${res.statusText}`.trim(),
@@ -584,6 +680,7 @@ export function useQueryFeedSkeleton(options?: {
   isAuthed: boolean;
   pdsUrl?: string;
   feedServiceDid?: string;
+  feedServiceUrl?: string;
 }) {
   return useQuery(constructFeedSkeletonQuery(options));
 }
@@ -729,10 +826,9 @@ export function constructInfiniteFeedSkeletonQuery(options: {
   isAuthed: boolean;
   pdsUrl?: string;
   feedServiceDid?: string;
-  // todo the hell is a unauthedfeedurl
-  unauthedfeedurl?: string;
+  feedServiceUrl?: string;
 }) {
-  const { feedUri, agent, isAuthed, pdsUrl, feedServiceDid, unauthedfeedurl } =
+  const { feedUri, agent, isAuthed, pdsUrl, feedServiceDid, feedServiceUrl } =
     options;
 
   return queryOptions({
@@ -743,7 +839,7 @@ export function constructInfiniteFeedSkeletonQuery(options: {
     }: QueryFunctionContext): Promise<FeedSkeletonPage> => {
       const cursorParam = pageParam ? `&cursor=${pageParam}` : "";
 
-      if (isAuthed && !unauthedfeedurl) {
+      if (isAuthed) {
         if (!agent || !pdsUrl || !feedServiceDid) {
           throw new Error(
             "Missing required info for authenticated feed fetch.",
@@ -762,15 +858,25 @@ export function constructInfiniteFeedSkeletonQuery(options: {
             `Authenticated feed fetch failed: ${res.status} ${res.statusText}`.trim(),
           );
         return (await res.json()) as FeedSkeletonPage;
-      } else {
-        const url = `https://${unauthedfeedurl ? unauthedfeedurl : "discover.bsky.app"}/xrpc/app.bsky.feed.getFeedSkeleton?feed=${encodeURIComponent(feedUri)}${cursorParam}`;
-        const res = await fetch(url);
-        if (!res.ok)
-          throw new Error(
-            `Public feed fetch failed: ${res.status} ${res.statusText}`.trim(),
-          );
-        return (await res.json()) as FeedSkeletonPage;
       }
+
+      const endpoint =
+        feedServiceUrl ??
+        (feedServiceDid
+          ? await resolveFeedService(feedServiceDid, {
+              useDumbSameDomainFallback: true,
+            })
+          : undefined);
+      if (endpoint === undefined) {
+        throw new Error("Missing feed service for public feed fetch.");
+      }
+      const url = `${endpoint}/xrpc/app.bsky.feed.getFeedSkeleton?feed=${encodeURIComponent(feedUri)}${cursorParam}`;
+      const res = await fetchFeedResource(url);
+      if (!res.ok)
+        throw new Error(
+          `Public feed fetch failed: ${res.status} ${res.statusText}`.trim(),
+        );
+      return (await res.json()) as FeedSkeletonPage;
     },
   });
 }
@@ -781,7 +887,7 @@ export function useInfiniteQueryFeedSkeleton(options: {
   isAuthed: boolean;
   pdsUrl?: string;
   feedServiceDid?: string;
-  unauthedfeedurl?: string;
+  feedServiceUrl?: string;
 }) {
   const { queryKey, queryFn } = constructInfiniteFeedSkeletonQuery(options);
 
@@ -796,10 +902,8 @@ export function useInfiniteQueryFeedSkeleton(options: {
       enabled:
         !!options.feedUri &&
         (options.isAuthed
-          ? ((!!options.agent && !!options.pdsUrl) ||
-              !!options.unauthedfeedurl) &&
-            !!options.feedServiceDid
-          : true),
+          ? !!options.agent && !!options.pdsUrl && !!options.feedServiceDid
+          : !!(options.feedServiceUrl || options.feedServiceDid)),
     }),
     queryKey: queryKey,
   };

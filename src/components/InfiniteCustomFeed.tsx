@@ -14,19 +14,17 @@ interface InfiniteCustomFeedProps {
   feedUri: string;
   pdsUrl?: string;
   feedServiceDid?: string;
-  authedOverride?: boolean;
-  unauthedfeedurl?: string;
+  feedServiceUrl?: string;
 }
 
 export function InfiniteCustomFeed({
   feedUri,
   pdsUrl,
   feedServiceDid,
-  authedOverride,
-  unauthedfeedurl,
+  feedServiceUrl,
 }: InfiniteCustomFeedProps) {
   const { agent } = useAuth();
-  const authed = authedOverride || !!agent?.did;
+  const authed = !!agent?.did;
 
   // const identityresultmaybe = useQueryIdentity(agent?.did);
   // const identity = identityresultmaybe?.data;
@@ -49,7 +47,7 @@ export function InfiniteCustomFeed({
     isAuthed: authed ?? false,
     pdsUrl: pdsUrl,
     feedServiceDid: feedServiceDid,
-    unauthedfeedurl: unauthedfeedurl,
+    feedServiceUrl: feedServiceUrl,
   });
   const queryClient = useQueryClient();
 

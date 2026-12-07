@@ -9,9 +9,10 @@ export const store = createStore();
 
 export const quickAuthAtom = atomWithStorage<string | null>("quickAuth", null);
 
-export const selectedFeedUriAtom = atomWithStorage<string | null>(
-  "selectedFeedUri",
-  null,
+type HomeFeedSelection = Record<string, string>;
+export const homeFeedSelectionAtom = atomWithStorage<HomeFeedSelection>(
+  "homeFeedSelection",
+  {},
 );
 
 //export const feedScrollPositionsAtom = atom<Record<string, number>>({});

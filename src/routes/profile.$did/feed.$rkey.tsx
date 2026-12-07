@@ -46,13 +46,10 @@ function FeedRoute() {
 
   // const feed = feedData?.feed || [];
 
-  const isReadyForAuthedFeed =
-    !isAuthRestoring && authed && agent && identity?.pds && feedServiceDid;
-  const isReadyForUnauthedFeed = !isAuthRestoring && !authed;
+  const feedReady =
+    !isAuthRestoring && !!feedServiceDid && (!authed || !!identity?.pds);
 
   const feed: ATPAPI.AppBskyFeedGenerator.Record | undefined = feeddata?.value;
-
-  const web = feedServiceDid?.replace(/^did:web:/, "") || "";
 
   return (
     <>
@@ -67,24 +64,17 @@ function FeedRoute() {
         }}
       />
 
-      {isAuthRestoring ||
-        (authed && (!identity?.pds || !feedServiceDid) && (
-          <div className="p-4 text-center text-gray-500">
-            Preparing your feed...
-          </div>
-        ))}
-
-      {!isAuthRestoring && (isReadyForAuthedFeed || isReadyForUnauthedFeed) ? (
+      {feedReady ? (
         <InfiniteCustomFeed
           key={uri}
           feedUri={uri}
           pdsUrl={identity?.pds}
           feedServiceDid={feedServiceDid}
-          authedOverride={(!authed && true) || undefined}
-          unauthedfeedurl={(!authed && web) || undefined}
         />
       ) : (
-        <div className="p-4 text-center text-gray-500">Loading.......</div>
+        <div className="p-4 text-center text-gray-500">
+          Preparing your feed...
+        </div>
       )}
     </>
   );

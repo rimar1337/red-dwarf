@@ -1,11 +1,3 @@
-/**
- * Actor suggestions through the Bluesky typeahead method.
- *
- * The community services (typeahead.waow.tech, typeahead.cove.town) serve
- * `app.bsky.actor.searchActorsTypeahead` as a drop in replacement for the
- * AppView, so the only thing a setting has to carry is the base URL.
- */
-
 export interface TypeaheadActor {
   did: string;
   handle?: string;
@@ -15,7 +7,6 @@ export interface TypeaheadActor {
 
 const TIMEOUT_MS = 6_000;
 
-/** Normalises a service base. Empty and unparseable values disable search. */
 export function typeaheadBase(value: string): string | undefined {
   const trimmed = value.trim();
   if (trimmed.length === 0) return undefined;

@@ -86,7 +86,23 @@ export const HOST_ABOUT_MARKDOWN = __INSTANCE_MODEL__ ? __INSTANCE__HOST_ABOUT_M
 
 
 export const HOST_UNAUTHED_DEFAULT_FEEDS = [
-  "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot"
+  {
+    uri: "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot",
+    serviceUrl: "https://discover.bsky.app",
+  },
+  // todo waiting for an unauthed feed skeleton proxy
+  // {
+  //   uri: "at://did:plc:ooensn4mr5mhznzypvxelfa3/app.bsky.feed.generator/fu",
+  //   serviceUrl: "https://feed1.eurosky.network",
+  // },
+  // {
+  //   uri: "at://did:plc:kkf4naxqmweop7dv4l2iqqf5/app.bsky.feed.generator/news-2-0",
+  //   serviceUrl: "https://api.graze.social",
+  // },
+  // {
+  //   uri: "at://did:plc:y7crv2yh74s7qhmtx3mvbgv5/app.bsky.feed.generator/art-new",
+  //   serviceUrl: "https://api.graze.social",
+  // },
 ]
 
 export const HOST_LOGIN_BLURB = "Experience Bluesky under a different light"
