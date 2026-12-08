@@ -14,10 +14,11 @@ type ActionSheetProps = {
   trigger?: React.ReactNode;
   /** Accessible name. Rendered as the sheet title on mobile only. */
   title: string;
-  description?: string;
   children: React.ReactNode;
   /** Action row for the dialog variant. */
   footer?: React.ReactNode;
+  /** Desktop max width of the dialog. Ignored by the action sheet variant. */
+  size?: keyof typeof MODAL_WIDTH;
 };
 
 const ActionSheetCloseContext = React.createContext<{ close: () => void }>({
@@ -57,8 +58,12 @@ function useIsDesktop() {
 
 const BASE_PANEL =
   "rd-sheet-panel fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl outline-none dark:bg-gray-900";
-const MODAL_PANEL =
-  "sm:inset-0 sm:m-auto sm:h-fit sm:w-[420px] sm:rounded-[28px]";
+const MODAL_PANEL = "sm:inset-0 sm:m-auto sm:h-fit sm:w-full sm:rounded-[28px]";
+const MODAL_WIDTH = {
+  sm: "sm:max-w-[420px]",
+  md: "sm:max-w-[600px]",
+  lg: "sm:max-w-[760px]",
+} as const;
 
 function useSheetDrag(open: boolean, close: () => void) {
   const [dragY, setDragY] = React.useState(0);
@@ -143,9 +148,9 @@ function BottomSheet({
   onOpenChange,
   trigger,
   title,
-  description,
   children,
   footer,
+  size = "sm",
   modal = false,
 }: ActionSheetProps & { modal?: boolean }) {
   const close = React.useCallback(() => onOpenChange(false), [onOpenChange]);
@@ -162,7 +167,7 @@ function BottomSheet({
         <Dialog.Content
           aria-label={title}
           aria-describedby={undefined}
-          className={`${BASE_PANEL} ${modal ? `rd-sheet-modal ${MODAL_PANEL}` : ""}`}
+          className={`${BASE_PANEL} ${modal ? `rd-sheet-modal ${MODAL_PANEL} ${MODAL_WIDTH[size]}` : ""}`}
           style={drag.style}
           onPointerDownOutside={(e) => e.preventDefault()}
           onInteractOutside={(e) => e.preventDefault()}
@@ -177,17 +182,10 @@ function BottomSheet({
             <div className="rd-sheet-handle h-1 w-8 rounded-full" />
           </div>
 
-          <div
-            className={`shrink-0 px-6 pb-3 ${modal ? "pt-2 sm:pt-6" : "pt-2"}`}
-          >
+          <div className="flex min-h-[60px] shrink-0 items-center px-6 py-3">
             <div className="text-[22px] leading-7 text-gray-900 dark:text-gray-100">
               {title}
             </div>
-            {description ? (
-              <div className="mt-1 text-sm leading-5 text-gray-600 dark:text-gray-400">
-                {description}
-              </div>
-            ) : null}
           </div>
 
           <SheetBody close={close}>{children}</SheetBody>

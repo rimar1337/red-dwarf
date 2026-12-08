@@ -93,7 +93,6 @@ export function PostInteractionsMenu({
       onOpenChange={setOpen}
       trigger={trigger}
       title="Post activity"
-      description="See who liked, reposted or quoted this post."
     >
       {VIEWS.map((view) => (
         <ActionSheetItem

@@ -13,6 +13,8 @@ import {
 import defaultpfp from "~/../public/defaultpfp.png";
 import { Header } from "~/components/Header";
 import { ProfileActionsMenu } from "~/components/ProfileActionsMenu";
+import { ProfileEditDialog } from "~/components/ProfileEditDialog";
+import { ProfileLinks } from "~/components/ProfileLinks";
 import {
   ReusableTabRoute,
   useReusableTabScrollRestore,
@@ -217,6 +219,8 @@ function ProfileComponent() {
     profile?.displayName || (resolvedHandle ? `@${resolvedHandle}` : did);
   const handle = resolvedHandle ? `@${resolvedHandle}` : resolvedDid || did;
   const description = profile?.description || "";
+  const hasProfileLinks =
+    Array.isArray(profile?.links) && profile.links.length > 0;
 
   const isReady = !!resolvedDid && !isIdentityLoading && !!profileRecord;
 
@@ -455,11 +459,16 @@ function ProfileComponent() {
             </Link>
           </div>
           {!strictModerationLoading && description && (
-            <div className="text-base leading-relaxed text-gray-800 dark:text-gray-300 mb-5 whitespace-pre-wrap break-words text-[15px]">
+            <div
+              className={`text-base leading-relaxed text-gray-800 dark:text-gray-300 whitespace-pre-wrap break-words text-[15px] ${
+                hasProfileLinks ? "mb-3" : "mb-5"
+              }`}
+            >
               {/* {description} */}
               <RichTextRenderer key={did} description={description} />
             </div>
           )}
+          <ProfileLinks links={profile?.links} />
           {/* <ModerationInner subject={post.author.did} /> */}
           {authorModLoading ? (
             <div className="flex flex-wrap flex-row gap-1">
@@ -1179,6 +1188,7 @@ export function FollowButton({
   const { agent } = useAuth();
   const { data: identity } = useQueryIdentity(targetdidorhandle);
   const queryClient = useQueryClient();
+  const [editOpen, setEditOpen] = useState(false);
 
   const followRecords = useGetFollowState({
     target: identity?.did ?? targetdidorhandle,
@@ -1224,17 +1234,18 @@ export function FollowButton({
       ) : (
         <button
           className=" shrink-0 font-medium rounded-full h-10 bg-gray-300 dark:bg-gray-600 hover:bg-gray-400 dark:hover:bg-gray-500 transition-colors px-4 py-2 text-[14px]"
-          onClick={() => {
-            renderSnack({
-              title: "Not Implemented Yet",
-              description: "Sorry...",
-              //button: { label: 'Try Again', onClick: () => console.log('whatever') },
-            });
-          }}
+          onClick={() => setEditOpen(true)}
         >
           Edit Profile
         </button>
       )}
+      {identity?.did === agent?.did && agent?.did ? (
+        <ProfileEditDialog
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          did={agent.did}
+        />
+      ) : null}
     </>
   );
 }
