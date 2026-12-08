@@ -56,9 +56,9 @@ import {
   yknowIReallyHateThisButWhateverGuardedConstructConstellationInfiniteQueryLinks,
 } from "~/utils/useQuery";
 
-import { PostEmbeds, PostEmbedViewContext } from "./PostEmbeds";
-import { PostActionsMenu } from "./PostActionsMenu";
 import { ActionSheet, ActionSheetItem } from "./ActionSheet";
+import { PostActionsMenu } from "./PostActionsMenu";
+import { PostEmbeds, PostEmbedViewContext } from "./PostEmbeds";
 import {
   btnstyle,
   fullDateTimeFormat,
@@ -77,6 +77,7 @@ export interface UniversalPostRendererATURILoaderProps {
   bottomBorder?: boolean;
   feedviewpost?: boolean;
   repostedby?: string;
+  pinned?: boolean;
   style?: React.CSSProperties;
   ref?: React.RefObject<HTMLDivElement>;
   dataIndexPropPass?: number;
@@ -99,6 +100,7 @@ export function UniversalPostRendererATURILoader({
   bottomBorder = true,
   feedviewpost = false,
   repostedby,
+  pinned,
   style,
   ref,
   dataIndexPropPass,
@@ -123,6 +125,7 @@ export function UniversalPostRendererATURILoader({
         bottomBorder={bottomBorder}
         feedviewpost={feedviewpost}
         repostedby={repostedby}
+        pinned={pinned}
         style={style}
         ref={ref}
         dataIndexPropPass={dataIndexPropPass}
@@ -147,6 +150,7 @@ export function UniversalPostRendererATURILoader({
       bottomBorder={bottomBorder}
       feedviewpost={feedviewpost}
       repostedby={repostedby}
+      pinned={pinned}
       style={style}
       ref={ref}
       dataIndexPropPass={dataIndexPropPass}
@@ -178,6 +182,7 @@ export function UniversalPostRendererATURILoader_AppView({
   bottomBorder = true,
   feedviewpost = false,
   repostedby,
+  pinned,
   style,
   ref,
   dataIndexPropPass,
@@ -229,6 +234,7 @@ export function UniversalPostRendererATURILoader_AppView({
         bottomBorder={bottomBorder}
         feedviewpost={feedviewpost}
         repostedby={repostedby}
+        pinned={pinned}
         style={style}
         ref={ref}
         dataIndexPropPass={dataIndexPropPass}
@@ -334,6 +340,7 @@ export function UniversalPostRendererATURILoader_AppView({
         feedviewpost={feedviewpost}
         feedviewpostreplyhandle={feedviewpostreplyhandle}
         repostedby={feedviewpostrepostedbyhandle}
+        pinned={pinned}
         repostedbyDid={aturirepostbydid}
         style={style}
         ref={ref}
@@ -355,6 +362,7 @@ export function UniversalPostRendererATURILoader_AppView({
           bottomReplyLine={bottomReplyLine}
           feedviewpost={feedviewpost}
           repostedby={repostedby}
+          pinned={pinned}
           style={style}
           ref={ref}
           dataIndexPropPass={dataIndexPropPass}
@@ -377,6 +385,7 @@ export function UniversalPostRendererATURILoader_Microcosm({
   bottomBorder = true,
   feedviewpost = false,
   repostedby,
+  pinned,
   style,
   ref,
   dataIndexPropPass,
@@ -587,6 +596,7 @@ export function UniversalPostRendererATURILoader_Microcosm({
         }
         feedviewpost={feedviewpost}
         repostedby={repostedby}
+        pinned={pinned}
         style={style}
         ref={ref}
         dataIndexPropPass={dataIndexPropPass}
@@ -610,6 +620,7 @@ export function UniversalPostRendererATURILoader_Microcosm({
         bottomBorder={bottomBorder}
         feedviewpost={feedviewpost}
         repostedby={repostedby}
+        pinned={pinned}
         style={style}
         ref={ref}
         dataIndexPropPass={dataIndexPropPass}
@@ -631,6 +642,7 @@ function MicrocosmReplyChainFetcher({
   bottomReplyLine = false,
   feedviewpost = false,
   repostedby,
+  pinned,
   style,
   ref,
   dataIndexPropPass,
@@ -648,6 +660,7 @@ function MicrocosmReplyChainFetcher({
   bottomReplyLine?: boolean;
   feedviewpost?: boolean;
   repostedby?: string;
+  pinned?: boolean;
   style?: React.CSSProperties;
   ref?: React.RefObject<HTMLDivElement>;
   dataIndexPropPass?: number;
@@ -757,6 +770,7 @@ function MicrocosmReplyChainFetcher({
       bottomBorder={bottomBorder}
       feedviewpost={feedviewpost}
       repostedby={repostedby}
+      pinned={pinned}
       style={style}
       ref={ref}
       dataIndexPropPass={dataIndexPropPass}
@@ -776,6 +790,7 @@ function MicrocosmReplyChainRenderer({
   bottomBorder = true,
   feedviewpost = false,
   repostedby,
+  pinned,
   style,
   ref,
   dataIndexPropPass,
@@ -791,6 +806,7 @@ function MicrocosmReplyChainRenderer({
   bottomBorder?: boolean;
   feedviewpost?: boolean;
   repostedby?: string;
+  pinned?: boolean;
   style?: React.CSSProperties;
   ref?: React.RefObject<HTMLDivElement>;
   dataIndexPropPass?: number;
@@ -825,6 +841,7 @@ function MicrocosmReplyChainRenderer({
             bottomBorder={bottomBorder}
             feedviewpost={feedviewpost}
             repostedby={repostedby}
+            pinned={pinned}
             style={style}
             ref={ref}
             dataIndexPropPass={dataIndexPropPass}
@@ -906,6 +923,7 @@ export function UniversalPostRendererRawRecordShim({
   bottomBorder = true,
   feedviewpost = false,
   repostedby,
+  pinned,
   style,
   ref,
   dataIndexPropPass,
@@ -932,6 +950,7 @@ export function UniversalPostRendererRawRecordShim({
   bottomBorder?: boolean;
   feedviewpost?: boolean;
   repostedby?: string;
+  pinned?: boolean;
   style?: React.CSSProperties;
   ref?: React.RefObject<HTMLDivElement>;
   dataIndexPropPass?: number;
@@ -1107,6 +1126,7 @@ export function UniversalPostRendererRawRecordShim({
         feedviewpost={feedviewpost}
         feedviewpostreplyhandle={feedviewpostreplyhandle}
         repostedby={feedviewpostrepostedbyhandle}
+        pinned={pinned}
         repostedbyDid={aturirepostbydid}
         style={style}
         ref={ref}
@@ -1138,6 +1158,7 @@ export function UniversalPostRenderer({
   feedviewpostreplyhandle,
   depth = 0,
   repostedby,
+  pinned,
   repostedbyDid,
   style,
   ref,
@@ -1164,6 +1185,7 @@ export function UniversalPostRenderer({
   feedviewpostreplyhandle?: string;
   depth?: number;
   repostedby?: string;
+  pinned?: boolean;
   repostedbyDid?: string;
   style?: React.CSSProperties;
   ref?: React.RefObject<HTMLDivElement>;
@@ -1369,6 +1391,8 @@ export function UniversalPostRenderer({
     ? extraOptionalItemInfo.reply
     : undefined;
 
+  const hasContextRow = !!isRepost || !!pinned;
+
   const emergencySalt = randomString();
 
   const [showBridgyText] = useAtom(enableBridgyTextAtom);
@@ -1573,7 +1597,7 @@ export function UniversalPostRenderer({
     ((post.record as { text?: string }).text ?? "") === "" &&
     !isQuote &&
     !nopics &&
-    !expanded
+    !expanded;
 
   // todo consider if adding an explicit "post removed" visible component is better for this
   //if (redactFinalSome) return null
@@ -1733,7 +1757,7 @@ export function UniversalPostRenderer({
           background: "transparent",
           paddingLeft: isQuote ? 12 : 16,
           paddingRight: isQuote ? 12 : 16,
-          paddingTop: isRepost ? 10 : isQuote ? 12 : topReplyLine ? 8 : 16,
+          paddingTop: hasContextRow ? 10 : isQuote ? 12 : topReplyLine ? 8 : 16,
           paddingBottom: 0,
           fontFamily: "system-ui, sans-serif",
           position: "relative",
@@ -1741,6 +1765,24 @@ export function UniversalPostRenderer({
         }}
         className="border-gray-200 dark:border-gray-800"
       >
+        {pinned && (
+          <div
+            style={{
+              marginLeft: 36,
+              display: "flex",
+              borderRadius: 12,
+              paddingBottom: "calc(22px - 1rem)",
+              fontSize: 14,
+              maxHeight: "1rem",
+              justifyContent: "flex-start",
+              gap: 4,
+              alignItems: "center",
+            }}
+            className="text-gray-500 dark:text-gray-400"
+          >
+            <IconMdiPin /> Pinned
+          </div>
+        )}
         {isRepost && (
           <div
             style={{
@@ -1768,7 +1810,7 @@ export function UniversalPostRenderer({
               top: 0,
               left: 36,
               width: 2,
-              height: isRepost
+              height: hasContextRow
                 ? "calc(16px + 1rem - 6px)"
                 : topReplyLine
                   ? 8 - 6
@@ -1782,7 +1824,7 @@ export function UniversalPostRenderer({
             <div
               className={`absolute`}
               style={{
-                top: isRepost
+                top: hasContextRow
                   ? "calc(16px + 1rem)"
                   : isQuote
                     ? 12
@@ -2273,6 +2315,7 @@ export function UniversalPostRenderer({
                     </HitSlopButton>
                     <PostActionsMenu
                       uri={post.uri}
+                      cid={post.cid}
                       text={(post.record as { text?: string }).text ?? ""}
                       authorDid={post.author.did}
                       authorHandle={post.author.handle}

@@ -6,12 +6,15 @@ import { useAuth } from "~/providers/UnifiedAuthProvider";
 import { renderSnack } from "~/routes/__root";
 import { devModeAtom } from "~/utils/atoms";
 import { toggleBlock } from "~/utils/blockState";
+import { useQueryProfile } from "~/utils/useQuery";
 import IconMdiAccountCancelOutline from "~icons/mdi/account-cancel-outline.jsx";
 import IconMdiAccountCheckOutline from "~icons/mdi/account-check-outline.jsx";
 import IconMdiContentCopy from "~icons/mdi/content-copy.jsx";
 import IconMdiIdentifier from "~icons/mdi/identifier.jsx";
 import IconMdiLinkVariant from "~icons/mdi/link-variant.jsx";
 import IconMdiMoreHoriz from "~icons/mdi/more-horiz.jsx";
+import IconMdiPin from "~icons/mdi/pin.jsx";
+import IconMdiPinOff from "~icons/mdi/pin-off.jsx";
 
 import { ActionSheet, ActionSheetItem } from "./ActionSheet";
 import { BlockConfirmDialog } from "./BlockConfirmDialog";
@@ -19,12 +22,14 @@ import { btnstyle, HitSlopButton } from "./UtilityFunctions";
 
 export function PostActionsMenu({
   uri,
+  cid,
   text,
   authorDid,
   authorHandle,
   blockUri,
 }: {
   uri: string;
+  cid: string;
   text: string;
   authorDid: string;
   authorHandle: string;
@@ -37,6 +42,42 @@ export function PostActionsMenu({
   const [confirmBlockOpen, setConfirmBlockOpen] = React.useState(false);
 
   const isOwn = !!agent?.did && agent.did === authorDid;
+  const profileUri = `at://${authorDid}/app.bsky.actor.profile/self`;
+  const { data: profileRecord } = useQueryProfile(
+    isOwn ? profileUri : undefined,
+  );
+  const pinned = profileRecord?.value.pinnedPost?.uri === uri;
+
+  const setPin = async (pin: boolean) => {
+    if (!agent?.did) return;
+    if (!profileRecord) {
+      renderSnack({
+        title: pin ? "Could not pin post" : "Could not unpin post",
+      });
+      return;
+    }
+    const next: Record<string, unknown> = { ...profileRecord.value };
+    if (pin) next.pinnedPost = { uri, cid };
+    else delete next.pinnedPost;
+    try {
+      const res = await agent.com.atproto.repo.putRecord({
+        repo: agent.did,
+        collection: "app.bsky.actor.profile",
+        rkey: "self",
+        record: next,
+      });
+      queryClient.setQueryData(["profile", profileUri], {
+        uri: res.data.uri,
+        cid: res.data.cid,
+        value: next,
+      });
+      renderSnack({ title: pin ? "Pinned to profile" : "Unpinned" });
+    } catch {
+      renderSnack({
+        title: pin ? "Could not pin post" : "Could not unpin post",
+      });
+    }
+  };
 
   const copy = async (value: string, title: string) => {
     try {
@@ -103,6 +144,13 @@ export function PostActionsMenu({
               onSelect={() => copy(authorDid, "DID copied")}
             />
           </>
+        ) : null}
+        {isOwn ? (
+          <ActionSheetItem
+            icon={pinned ? <IconMdiPinOff /> : <IconMdiPin />}
+            label={pinned ? "Unpin from profile" : "Pin to profile"}
+            onSelect={() => void setPin(!pinned)}
+          />
         ) : null}
         {!isOwn && agent ? (
           <ActionSheetItem

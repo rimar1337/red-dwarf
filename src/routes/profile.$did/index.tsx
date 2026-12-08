@@ -621,6 +621,11 @@ function PostsTab({ did }: { did: string }) {
   } = useQueryIdentity(did);
 
   const resolvedDid = did.startsWith("did:") ? did : identity?.did;
+  const profileUri = resolvedDid
+    ? `at://${resolvedDid}/app.bsky.actor.profile/self`
+    : undefined;
+  const { data: profileRecord } = useQueryProfile(profileUri);
+  const pinnedUri = profileRecord?.value.pinnedPost?.uri;
 
   const {
     data: postsData,
@@ -671,17 +676,27 @@ function PostsTab({ did }: { did: string }) {
         Posts
       </div> */}
       <ProfilePostsFilterChipBar filters={filters} toggle={toggle} />
+      {pinnedUri ? (
+        <UniversalPostRendererATURILoader
+          key={pinnedUri}
+          atUri={pinnedUri}
+          feedviewpost={true}
+          pinned
+        />
+      ) : null}
       <div>
-        {posts.map((post) => (
-          <UniversalPostRendererATURILoader
-            key={post.uri}
-            atUri={post.uri}
-            feedviewpost={true}
-            filterNoReplies={!filters?.replies}
-            filterMustHaveMedia={filters?.mediaOnly}
-            filterMustBeReply={!filters?.posts}
-          />
-        ))}
+        {posts
+          .filter((post) => post.uri !== pinnedUri)
+          .map((post) => (
+            <UniversalPostRendererATURILoader
+              key={post.uri}
+              atUri={post.uri}
+              feedviewpost={true}
+              filterNoReplies={!filters?.replies}
+              filterMustHaveMedia={filters?.mediaOnly}
+              filterMustBeReply={!filters?.posts}
+            />
+          ))}
       </div>
 
       {/* Loading and "Load More" states */}

@@ -41,6 +41,7 @@ declare global {
   const IconMdiMessageReplyTextOutline: typeof import('~icons/mdi/message-reply-text-outline.jsx').default
   const IconMdiMoreHoriz: typeof import('~icons/mdi/more-horiz.jsx').default
   const IconMdiPencilOutline: typeof import('~icons/mdi/pencil-outline.jsx').default
+  const IconMdiPin: typeof import('~icons/mdi/pin.jsx').default
   const IconMdiPlayCircle: typeof import('~icons/mdi/play-circle.jsx').default
   const IconMdiRepeat: typeof import('~icons/mdi/repeat.jsx').default
   const IconMdiRepeatGreen: typeof import("~icons/mdi/repeat-green.jsx").default
