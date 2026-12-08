@@ -2,10 +2,11 @@ import { useQueries } from "@tanstack/react-query";
 import { useAtom } from "jotai";
 
 import { slingshotURLAtom } from "~/utils/atoms";
+import { getSupportProvider, linkLabel } from "~/utils/profileLinks";
 import { constructArbitraryQuery } from "~/utils/useQuery";
 import IconMdiArrowTopRight from "~icons/mdi/arrow-top-right.jsx";
 
-import { LinkFavicon } from "./LinkFavicon";
+import { LinkIcon } from "./LinkFavicon";
 
 type StrongRef = {
   uri: string;
@@ -19,14 +20,6 @@ function strongRefs(value: unknown): StrongRef[] {
     const record = ref as Record<string, unknown>;
     return typeof record.uri === "string" && typeof record.cid === "string";
   });
-}
-
-function linkLabel(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return url;
-  }
 }
 
 export function ProfileLinks({ links }: { links: unknown }) {
@@ -51,21 +44,32 @@ export function ProfileLinks({ links }: { links: unknown }) {
 
   return (
     <div className="mb-5 flex flex-wrap gap-2">
-      {resolved.map((link) => (
-        <a
-          key={link.url}
-          href={link.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-sm text-gray-800 transition-colors hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
-        >
-          <LinkFavicon url={link.url} />
-          <span className="max-w-[220px] truncate">
-            {link.title || linkLabel(link.url)}
-          </span>
-          <IconMdiArrowTopRight className="h-3.5 w-3.5 shrink-0 text-gray-500 dark:text-gray-400" />
-        </a>
-      ))}
+      {resolved.map((link) => {
+        const provider = getSupportProvider(link.url);
+        return (
+          <a
+            key={link.url}
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm transition-colors ${
+              provider
+                ? "bg-[#258000] text-white hover:bg-[#1E6A00]"
+                : "bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+            }`}
+          >
+            <LinkIcon url={link.url} />
+            <span className="max-w-[220px] truncate">
+              {linkLabel(link.url, link.title)}
+            </span>
+            <IconMdiArrowTopRight
+              className={`h-3.5 w-3.5 shrink-0 ${
+                provider ? "text-white" : "text-gray-500 dark:text-gray-400"
+              }`}
+            />
+          </a>
+        );
+      })}
     </div>
   );
 }

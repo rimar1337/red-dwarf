@@ -15,6 +15,7 @@ import { createPortal } from "react-dom";
 import { useAuth } from "~/providers/UnifiedAuthProvider";
 import { renderSnack } from "~/routes/__root";
 import { imgCDNAtom } from "~/utils/atoms";
+import { getSupportProvider, linkLabel } from "~/utils/profileLinks";
 import { getAvatarUrl, getBannerUrl } from "~/utils/useHydrated";
 import { useQueryProfile } from "~/utils/useQuery";
 import IconMdiAccountOutline from "~icons/mdi/account-outline.jsx";
@@ -25,7 +26,7 @@ import IconMdiPlus from "~icons/mdi/plus.jsx";
 
 import { ModalSheet } from "./ActionSheet";
 import { Button } from "./Button";
-import { LinkFavicon } from "./LinkFavicon";
+import { LinkIcon } from "./LinkFavicon";
 
 type ProfileLinkRecord = {
   url: string;
@@ -246,6 +247,9 @@ function ProfileEditFields({
   const bioUsed = graphemeCount(description);
   const draggedRow = drag
     ? rows.find((row) => row.key === drag.key)
+    : undefined;
+  const draggedProvider = draggedRow
+    ? getSupportProvider(draggedRow.url)
     : undefined;
 
   const chooseImage = (file: File, kind: "avatar" | "banner") => {
@@ -536,41 +540,54 @@ function ProfileEditFields({
             Links
           </span>
           <div className="flex flex-wrap gap-2">
-            {rows.map((row) => (
-              <div
-                key={row.key}
-                ref={(el) => {
-                  if (el) pillRef.current.set(row.key, el);
-                  else pillRef.current.delete(row.key);
-                }}
-                className={`inline-flex max-w-[280px] items-center gap-1.5 rounded-full bg-gray-100 py-1 pl-2.5 pr-1 text-sm text-gray-800 dark:bg-gray-800 dark:text-gray-200 ${
-                  drag?.key === row.key ? "opacity-30" : ""
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    setEditing({ key: row.key, url: row.url, title: row.title })
-                  }
-                  className="inline-flex min-w-0 items-center gap-1.5"
+            {rows.map((row) => {
+              const provider = getSupportProvider(row.url);
+              return (
+                <div
+                  key={row.key}
+                  ref={(el) => {
+                    if (el) pillRef.current.set(row.key, el);
+                    else pillRef.current.delete(row.key);
+                  }}
+                  className={`inline-flex max-w-[280px] items-center gap-1.5 rounded-full py-1 pl-2.5 pr-1 text-sm ${
+                    provider
+                      ? "bg-[#258000] text-white"
+                      : "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200"
+                  } ${drag?.key === row.key ? "opacity-30" : ""}`}
                 >
-                  <LinkFavicon url={row.url} />
-                  <span className="truncate">
-                    {row.title || linkLabel(row.url)}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditing({
+                        key: row.key,
+                        url: row.url,
+                        title: row.title,
+                      })
+                    }
+                    className="inline-flex min-w-0 items-center gap-1.5"
+                  >
+                    <LinkIcon url={row.url} />
+                    <span className="truncate">
+                      {linkLabel(row.url, row.title)}
+                    </span>
+                  </button>
+                  <span
+                    aria-hidden="true"
+                    onPointerDown={startDrag(row.key)}
+                    onPointerMove={moveDrag}
+                    onPointerUp={endDrag}
+                    onPointerCancel={endDrag}
+                    className={`shrink-0 cursor-grab touch-none rounded-full p-1 active:cursor-grabbing ${
+                      provider
+                        ? "text-white/70 hover:bg-white/15"
+                        : "text-gray-400 hover:bg-gray-200 dark:text-gray-500 dark:hover:bg-gray-700"
+                    }`}
+                  >
+                    <IconMdiDragVertical className="h-4 w-4" />
                   </span>
-                </button>
-                <span
-                  aria-hidden="true"
-                  onPointerDown={startDrag(row.key)}
-                  onPointerMove={moveDrag}
-                  onPointerUp={endDrag}
-                  onPointerCancel={endDrag}
-                  className="shrink-0 cursor-grab touch-none rounded-full p-1 text-gray-400 hover:bg-gray-200 active:cursor-grabbing dark:text-gray-500 dark:hover:bg-gray-700"
-                >
-                  <IconMdiDragVertical className="h-4 w-4" />
-                </span>
-              </div>
-            ))}
+                </div>
+              );
+            })}
             <button
               type="button"
               onClick={() =>
@@ -611,21 +628,42 @@ function ProfileEditFields({
                 top: drag.y - drag.offsetY,
                 width: drag.width,
               }}
-              className="pointer-events-none fixed z-[60] flex max-w-[280px] items-center gap-1.5 rounded-full bg-gray-100 py-1 pl-2.5 pr-1 text-sm text-gray-800 shadow-lg ring-1 ring-black/5 dark:bg-gray-800 dark:text-gray-200 dark:ring-white/10"
+              className={`pointer-events-none fixed z-[60] flex max-w-[280px] items-center gap-1.5 rounded-full py-1 pl-2.5 pr-1 text-sm shadow-lg ring-1 ring-black/5 dark:ring-white/10 ${
+                draggedProvider
+                  ? "bg-[#258000] text-white"
+                  : "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200"
+              }`}
             >
-              <LinkFavicon url={draggedRow?.url ?? ""} />
+              <LinkIcon url={draggedRow?.url ?? ""} />
               <span className="truncate">
-                {draggedRow
-                  ? draggedRow.title || linkLabel(draggedRow.url)
-                  : ""}
+                {draggedRow ? linkLabel(draggedRow.url, draggedRow.title) : ""}
               </span>
-              <IconMdiDragVertical className="h-4 w-4 shrink-0 p-1 text-gray-400" />
+              <IconMdiDragVertical
+                className={`h-4 w-4 shrink-0 p-1 ${
+                  draggedProvider
+                    ? "text-white/70"
+                    : "text-gray-400 dark:text-gray-500"
+                }`}
+              />
             </div>,
             document.body,
           )
         : null}
     </>
   );
+}
+
+function absoluteUrl(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const absolute = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+  try {
+    return new URL(absolute).protocol === "https:" ? absolute : null;
+  } catch {
+    return null;
+  }
 }
 
 function LinkEditSheet({
@@ -644,6 +682,8 @@ function LinkEditSheet({
   const [url, setUrl] = useState(draft.url);
   const [title, setTitle] = useState(draft.title);
   const [error, setError] = useState<string | null>(null);
+  // todo: show list of supported domains for support links
+  const provider = getSupportProvider(absoluteUrl(url) ?? "");
 
   const submit = () => {
     if (graphemeCount(title) > LIMITS.linkTitle) {
@@ -657,17 +697,8 @@ function LinkEditSheet({
       setError("Enter a link URL.");
       return;
     }
-    const absolute = /^[a-z][a-z0-9+.-]*:\/\//i.test(value)
-      ? value
-      : `https://${value}`;
-    let parsed: URL;
-    try {
-      parsed = new URL(absolute);
-    } catch {
-      setError("Enter a valid https link.");
-      return;
-    }
-    if (parsed.protocol !== "https:") {
+    const absolute = absoluteUrl(value);
+    if (!absolute) {
       setError("Enter a valid https link.");
       return;
     }
@@ -694,7 +725,7 @@ function LinkEditSheet({
             Cancel
           </Button>
           <Button
-            variant="primary"
+            variant={provider ? "support" : "primary"}
             type="submit"
             form="link-edit-form"
             className="flex-1"
@@ -930,14 +961,6 @@ function insertionIndex(
     if (before) return index;
   }
   return others.length;
-}
-
-function linkLabel(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return url;
-  }
 }
 
 function strongRefsFromProfile(profile: Record<string, unknown>): StrongRef[] {

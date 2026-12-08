@@ -1,10 +1,11 @@
 import * as React from "react";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "support" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const VARIANT: Record<Variant, string> = {
   primary: "bg-gray-600 text-white hover:bg-gray-700",
+  support: "bg-[#258000] text-white hover:bg-[#1E6A00]",
   secondary:
     "bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700",
   ghost:
