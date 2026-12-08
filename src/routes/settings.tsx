@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import { HOST_TITLE } from "~/../policy";
 import { Header } from "~/components/Header";
 import Login from "~/components/Login";
-import { useAuth } from "~/providers/UnifiedAuthProvider";
 import {
   appviewUrlAtom,
   bookmarksServiceDidAtom,
@@ -39,15 +38,12 @@ import { localStoragePersister } from "~/utils/queryClient";
 
 import { MaterialNavItem, renderSnack } from "./__root";
 
-declare const __MODERATION_PAGE__: boolean
-
 export const Route = createFileRoute("/settings")({
   component: Settings,
 });
 
 export function Settings() {
   const navigate = useNavigate();
-  const { agent } = useAuth();
   const [isAppViewEnabled] = useAtom(enableAppViewAtom);
   const [isBookmarksEnabled] = useAtom(enableBookmarksAtom);
   return (
@@ -69,65 +65,7 @@ export function Settings() {
           <Login />
         </div>
       </div>
-      {/* Small viewport nav overflow */}
-      <div className="sm:hidden flex flex-col justify-around mt-4">
-        <SettingHeading title="Other Pages" top />
-        <MaterialNavItem
-          visible={!agent?.did}
-          InactiveIcon={<IconMaterialSymbolsSearch className="w-6 h-6" />}
-          ActiveIcon={<IconMaterialSymbolsSearch className="w-6 h-6" />}
-          active={false}
-          onClickCallbback={() =>
-            navigate({
-              to: "/search",
-              //params: { did: agent.assertDid },
-            })
-          }
-          text="Search"
-        />
-        <MaterialNavItem
-          visible={!!agent?.did}
-          InactiveIcon={<IconMaterialSymbolsTag className="w-6 h-6" />}
-          ActiveIcon={<IconMaterialSymbolsTag className="w-6 h-6" />}
-          active={false}
-          onClickCallbback={() =>
-            navigate({
-              to: "/feeds",
-              //params: { did: agent.assertDid },
-            })
-          }
-          text="Feeds"
-        />
-        {__MODERATION_PAGE__ && (
-          <MaterialNavItem
-            visible={!!agent?.did}
-            InactiveIcon={<IconMdiShieldOutline className="w-6 h-6" />}
-            ActiveIcon={<IconMdiShield className="w-6 h-6" />}
-            active={false}
-            onClickCallbback={() =>
-              navigate({
-                to: "/moderation",
-                //params: { did: agent.assertDid },
-              })
-            }
-            text="Moderation"
-          />
-        )}
-        <MaterialNavItem
-          visible={true}
-          InactiveIcon={<IconMaterialSymbolsInfoOutline className="w-6 h-6" />}
-          ActiveIcon={<IconMaterialSymbolsInfoOutline className="w-6 h-6" />}
-          active={false}
-          onClickCallbback={() =>
-            navigate({
-              to: "/about",
-              //params: { did: agent.assertDid },
-            })
-          }
-          text="About"
-        />
-      </div>
-      {/* <div className="lg:hidden sm:flex hidden flex-col justify-around mt-4"> */}
+      {/* Small viewport nav overflow lives in the mobile "Me" sheet */}
       {/* Large viewport nav overflow */}
       <div className=" sm:flex hidden flex-col justify-around mt-4">
         <SettingHeading title="Other Pages" top />
@@ -459,8 +397,8 @@ function ClearCacheSetting() {
     <div className="flex flex-col px-4 pb-2">
       <span className="text-md">Local Cache</span>
       <span className="text-sm text-gray-500 dark:text-gray-400">
-        Posts, profiles and identities stored on this device. Clearing them
-        does not affect your account or these settings.
+        Posts, profiles and identities stored on this device. Clearing them does
+        not affect your account or these settings.
       </span>
       <div className="flex flex-row items-center gap-4 pt-2">
         <button

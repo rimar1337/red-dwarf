@@ -29,6 +29,7 @@ import {
   HOST_SUB_TITLE,
   HOST_TITLE,
 } from "~/../policy";
+import { ModalSheet } from "~/components/ActionSheet";
 import { Composer } from "~/components/Composer";
 import { DefaultCatchBoundary } from "~/components/DefaultCatchBoundary";
 import { Import } from "~/components/Import";
@@ -292,6 +293,18 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                   : "home";
 
   const [, setComposerPost] = useAtom(composerAtom);
+  const [imgcdn] = useAtom(imgCDNAtom);
+  const [meSheetOpen, setMeSheetOpen] = React.useState(false);
+  const { data: myProfile } = useQueryProfile(
+    agent?.did ? `at://${agent.did}/app.bsky.actor.profile/self` : undefined,
+  );
+  const { data: myIdentity } = useQueryIdentity(agent?.did);
+  const myAvatar = getAvatarUrl(imgcdn, myProfile?.value, agent?.did);
+  const openMyProfile = () => {
+    if (!agent?.did) return;
+    setMeSheetOpen(false);
+    navigate({ to: "/profile/$did", params: { did: agent.did } });
+  };
 
   return (
     <>
@@ -875,222 +888,343 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </div>
 
       {agent?.did ? (
-        <nav className="sm:hidden fixed bottom-0 left-0 right-0 bg-gray-50 dark:bg-gray-900 border-0 border-t-1 dark:border-t-0 shadow border-gray-200 dark:border-gray-700 z-40">
-          <div className="flex justify-around items-center p-2">
-            <MaterialNavItem
-              small
-              InactiveIcon={
-                <IconMaterialSymbolsHomeOutline className="w-6 h-6" />
-              }
-              ActiveIcon={<IconMaterialSymbolsHome className="w-6 h-6" />}
-              active={locationEnum === "home"}
-              onClickCallbback={() =>
-                navigate({
-                  to: "/",
-                  //params: { did: agent.assertDid },
-                })
-              }
-              text="Home"
-            />
-            {/* <Link
-              to="/"
-              className={`flex flex-col items-center py-2 px-3 rounded-lg transition-colors flex-1 ${
-                isHome
-                  ? "text-gray-900 dark:text-gray-100"
-                  : "text-gray-600 dark:text-gray-400"
-              }`}
-            >
-              {!isHome ? (
-                <IconMaterialSymbolsHomeOutline width={24} height={24} />
-              ) : (
-                <IconMaterialSymbolsHome width={24} height={24} />
-              )}
-              <span className="text-xs mt-1">Home</span>
-            </Link> */}
-            <MaterialNavItem
-              small
-              InactiveIcon={<IconMaterialSymbolsSearch className="w-6 h-6" />}
-              ActiveIcon={<IconMaterialSymbolsSearch className="w-6 h-6" />}
-              active={locationEnum === "search"}
-              onClickCallbback={() =>
-                navigate({
-                  to: "/search",
-                  //params: { did: agent.assertDid },
-                })
-              }
-              text="Explore"
-            />
-            {/* <Link
-              to="/search"
-              className={`flex flex-col items-center py-2 px-3 rounded-lg transition-colors flex-1 ${
-                location.pathname.startsWith("/search")
-                  ? "text-gray-900 dark:text-gray-100"
-                  : "text-gray-600 dark:text-gray-400"
-              }`}
-            >
-              {!location.pathname.startsWith("/search") ? (
-                <IconMaterialSymbolsSearch width={24} height={24} />
-              ) : (
-                <IconMaterialSymbolsSearch width={24} height={24} />
-              )}
-              <span className="text-xs mt-1">Search</span>
-            </Link> */}
-            <MaterialNavItem
-              small
-              InactiveIcon={
-                <IconMaterialSymbolsNotificationsOutline className="w-6 h-6" />
-              }
-              ActiveIcon={
-                <IconMaterialSymbolsNotifications className="w-6 h-6" />
-              }
-              active={locationEnum === "notifications"}
-              onClickCallbback={() =>
-                navigate({
-                  to: "/notifications",
-                  //params: { did: agent.assertDid },
-                })
-              }
-              text="Notifications"
-            />
-            {/* <Link
-              to="/notifications"
-              className={`flex flex-col items-center py-2 px-3 rounded-lg transition-colors flex-1 ${
-                isNotifications
-                  ? "text-gray-900 dark:text-gray-100"
-                  : "text-gray-600 dark:text-gray-400"
-              }`}
-            >
-              {!isNotifications ? (
-                <IconMaterialSymbolsNotificationsOutline
-                  width={24}
-                  height={24}
-                />
-              ) : (
-                <IconMaterialSymbolsNotifications width={24} height={24} />
-              )}
-              <span className="text-xs mt-1">Notifications</span>
-            </Link> */}
-            <MaterialNavItem
-              small
-              InactiveIcon={
-                <IconMaterialSymbolsAccountCircleOutline className="w-6 h-6" />
-              }
-              ActiveIcon={
-                <IconMaterialSymbolsAccountCircle className="w-6 h-6" />
-              }
-              active={locationEnum === "profile"}
-              onClickCallbback={() => {
-                if (authed && agent && agent.assertDid) {
-                  //window.location.href = `/profile/${agent.assertDid}`;
-                  navigate({
-                    to: "/profile/$did",
-                    params: { did: agent.assertDid },
-                  });
+        <>
+          <nav className="sm:hidden fixed bottom-0 left-0 right-0 bg-gray-50 dark:bg-gray-900 border-0 border-t-1 dark:border-t-0 shadow border-gray-200 dark:border-gray-700 z-40">
+            <div className="flex justify-around items-center p-2">
+              <MaterialNavItem
+                small
+                InactiveIcon={
+                  <IconMaterialSymbolsHomeOutline className="w-6 h-6" />
                 }
-              }}
-              text="Profile"
-            />
-            <MaterialNavItem
-              small
-              visible={bookmarksEnabled}
-              InactiveIcon={
-                <IconMaterialSymbolsBookmarkOutline className="w-6 h-6" />
-              }
-              ActiveIcon={<IconMaterialSymbolsBookmark className="w-6 h-6" />}
-              active={locationEnum === "saved"}
-              onClickCallbback={() =>
-                navigate({
-                  to: "/saved",
-                  //params: { did: agent.assertDid },
-                })
-              }
-              text="Saved"
-            />
-            {/* <button
-              className={`flex flex-col items-center py-2 px-3 rounded-lg transition-colors flex-1 ${
-                isProfile
-                  ? "text-gray-900 dark:text-gray-100"
-                  : "text-gray-600 dark:text-gray-400"
-              }`}
-              onClick={() => {
-                if (authed && agent && agent.assertDid) {
-                  //window.location.href = `/profile/${agent.assertDid}`;
+                ActiveIcon={<IconMaterialSymbolsHome className="w-6 h-6" />}
+                active={locationEnum === "home"}
+                onClickCallbback={() =>
                   navigate({
-                    to: "/profile/$did",
-                    params: { did: agent.assertDid },
-                  });
+                    to: "/",
+                    //params: { did: agent.assertDid },
+                  })
                 }
-              }}
-              type="button"
-            >
-              <IconMaterialSymbolsAccountCircleOutline width={24} height={24} />
-              <span className="text-xs mt-1">Profile</span>
-            </button> */}
-            <MaterialNavItem
-              small
-              InactiveIcon={
-                <IconMaterialSymbolsSettingsOutline className="w-6 h-6" />
-              }
-              ActiveIcon={<IconMaterialSymbolsSettings className="w-6 h-6" />}
-              active={
-                locationEnum === "settings" ||
-                locationEnum === "feeds" ||
-                locationEnum === "moderation"
-              }
-              onClickCallbback={() =>
-                navigate({
-                  to: "/settings",
-                  //params: { did: agent.assertDid },
-                })
-              }
-              text="Settings"
-            />
-            {/* <Link
-              to="/settings"
-              className={`flex flex-col items-center py-2 px-3 rounded-lg transition-colors flex-1 ${
-                location.pathname.startsWith("/settings")
-                  ? "text-gray-900 dark:text-gray-100"
-                  : "text-gray-600 dark:text-gray-400"
-              }`}
-            >
-              {!location.pathname.startsWith("/settings") ? (
-                <IconMaterialSymbolsSettingsOutline width={24} height={24} />
-              ) : (
-                <IconMaterialSymbolsSettings width={24} height={24} />
-              )}
-              <span className="text-xs mt-1">Settings</span>
-            </Link> */}
-          </div>
-        </nav>
-      ) : (
-        <div className="lg:hidden flex items-center fixed bottom-0 left-0 right-0 justify-between px-4 py-3 border-0 border-t-1 dark:border-t-0 shadow border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 z-10">
-          <div className="flex items-center gap-2">
-            <Logo
-              className="h-6 w-6"
-              style={{
-                color:
-                  "oklch(0.6616 0.2249 calc(25.88 + (var(--safe-hue) - 28))",
-              }}
-            />
-            <span className="font-bold text-lg text-gray-900 dark:text-gray-100">
-              {HOST_MAIN_TITLE}
-              {HOST_SUB_TITLE && (
-                <span className="text-gray-500 dark:text-gray-400 text-sm">
-                  {HOST_SUB_TITLE}
+                text="Home"
+              />
+              <MaterialNavItem
+                small
+                InactiveIcon={<IconMaterialSymbolsSearch className="w-6 h-6" />}
+                ActiveIcon={<IconMaterialSymbolsSearch className="w-6 h-6" />}
+                active={locationEnum === "search"}
+                onClickCallbback={() =>
+                  navigate({
+                    to: "/search",
+                    //params: { did: agent.assertDid },
+                  })
+                }
+                text="Explore"
+              />
+              <MaterialNavItem
+                small
+                visible={bookmarksEnabled}
+                InactiveIcon={
+                  <IconMaterialSymbolsBookmarkOutline className="w-6 h-6" />
+                }
+                ActiveIcon={<IconMaterialSymbolsBookmark className="w-6 h-6" />}
+                active={locationEnum === "saved"}
+                onClickCallbback={() =>
+                  navigate({
+                    to: "/saved",
+                    //params: { did: agent.assertDid },
+                  })
+                }
+                text="Saved"
+              />
+              <MaterialNavItem
+                small
+                InactiveIcon={
+                  <IconMaterialSymbolsNotificationsOutline className="w-6 h-6" />
+                }
+                ActiveIcon={
+                  <IconMaterialSymbolsNotifications className="w-6 h-6" />
+                }
+                active={locationEnum === "notifications"}
+                onClickCallbback={() =>
+                  navigate({
+                    to: "/notifications",
+                    //params: { did: agent.assertDid },
+                  })
+                }
+                text="Notifications"
+              />
+              <button
+                type="button"
+                className={`flex flex-col items-center rounded-lg transition-colors gap-1 ${
+                  meSheetOpen || locationEnum === "profile"
+                    ? "text-gray-900 dark:text-gray-100"
+                    : "text-gray-600 dark:text-gray-400"
+                }`}
+                onClick={() => setMeSheetOpen(true)}
+              >
+                <div
+                  className={`px-4 py-1 rounded-full flex items-center justify-center ${
+                    meSheetOpen || locationEnum === "profile"
+                      ? "bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 hover:dark:bg-gray-700"
+                      : "hover:bg-gray-50 hover:dark:bg-gray-900"
+                  }`}
+                >
+                  {myAvatar ? (
+                    <img
+                      src={myAvatar}
+                      alt=""
+                      className="h-6 w-6 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="h-6 w-6 rounded-full bg-gray-300 dark:bg-gray-700" />
+                  )}
+                </div>
+                <span
+                  className={`text-[12.8px] text-roboto ${
+                    meSheetOpen || locationEnum === "profile"
+                      ? "font-medium"
+                      : ""
+                  }`}
+                >
+                  Me
                 </span>
+              </button>
+            </div>
+          </nav>
+          <ModalSheet
+            open={meSheetOpen}
+            onOpenChange={setMeSheetOpen}
+            title="Me"
+            hideTitle
+          >
+            <div className="flex items-center gap-2 px-4 pt-2 pb-3">
+              <button
+                type="button"
+                onClick={openMyProfile}
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-full p-2 text-left hover:bg-gray-100 dark:hover:bg-gray-800"
+              >
+                {myAvatar ? (
+                  <img
+                    src={myAvatar}
+                    alt=""
+                    className="h-12 w-12 shrink-0 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="h-12 w-12 shrink-0 rounded-full bg-gray-300 dark:bg-gray-700" />
+                )}
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-base font-semibold text-gray-900 dark:text-gray-100">
+                    {myProfile?.value?.displayName ||
+                      myIdentity?.handle ||
+                      "Me"}
+                  </span>
+                  {myIdentity?.handle ? (
+                    <span className="truncate text-sm text-gray-500 dark:text-gray-400">
+                      @{myIdentity.handle}
+                    </span>
+                  ) : null}
+                </span>
+              </button>
+              <Link
+                to="/settings"
+                aria-label="Settings"
+                onClick={() => setMeSheetOpen(false)}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+              >
+                <IconMaterialSymbolsMoreVert />
+              </Link>
+            </div>
+            <div className="mx-4 mb-2 h-[1px] bg-gray-200 dark:bg-gray-800" />
+            <div className="px-2 pb-2">
+              <MaterialNavItem
+                InactiveIcon={
+                  <IconMaterialSymbolsHomeOutline className="w-6 h-6" />
+                }
+                ActiveIcon={<IconMaterialSymbolsHome className="w-6 h-6" />}
+                active={locationEnum === "home"}
+                onClickCallbback={() => {
+                  setMeSheetOpen(false);
+                  navigate({ to: "/" });
+                }}
+                text="Home"
+              />
+              <MaterialNavItem
+                InactiveIcon={<IconMaterialSymbolsSearch className="w-6 h-6" />}
+                ActiveIcon={<IconMaterialSymbolsSearch className="w-6 h-6" />}
+                active={locationEnum === "search"}
+                onClickCallbback={() => {
+                  setMeSheetOpen(false);
+                  navigate({ to: "/search" });
+                }}
+                text="Explore"
+              />
+              <MaterialNavItem
+                InactiveIcon={
+                  <IconMaterialSymbolsNotificationsOutline className="w-6 h-6" />
+                }
+                ActiveIcon={
+                  <IconMaterialSymbolsNotifications className="w-6 h-6" />
+                }
+                active={locationEnum === "notifications"}
+                onClickCallbback={() => {
+                  setMeSheetOpen(false);
+                  navigate({ to: "/notifications" });
+                }}
+                text="Notifications"
+              />
+              <MaterialNavItem
+                InactiveIcon={<IconMaterialSymbolsTag className="w-6 h-6" />}
+                ActiveIcon={<IconMaterialSymbolsTag className="w-6 h-6" />}
+                active={locationEnum === "feeds"}
+                onClickCallbback={() => {
+                  setMeSheetOpen(false);
+                  navigate({ to: "/feeds" });
+                }}
+                text="Feeds"
+              />
+              <MaterialNavItem
+                visible={bookmarksEnabled}
+                InactiveIcon={
+                  <IconMaterialSymbolsBookmarkOutline className="w-6 h-6" />
+                }
+                ActiveIcon={<IconMaterialSymbolsBookmark className="w-6 h-6" />}
+                active={locationEnum === "saved"}
+                onClickCallbback={() => {
+                  setMeSheetOpen(false);
+                  navigate({ to: "/saved" });
+                }}
+                text="Saved"
+              />
+              {__MODERATION_PAGE__ && (
+                <MaterialNavItem
+                  InactiveIcon={<IconMdiShieldOutline className="w-6 h-6" />}
+                  ActiveIcon={<IconMdiShield className="w-6 h-6" />}
+                  active={locationEnum === "moderation"}
+                  onClickCallbback={() => {
+                    setMeSheetOpen(false);
+                    navigate({ to: "/moderation" });
+                  }}
+                  text="Moderation"
+                />
               )}
-            </span>
+              <MaterialNavItem
+                InactiveIcon={
+                  <IconMaterialSymbolsAccountCircleOutline className="w-6 h-6" />
+                }
+                ActiveIcon={
+                  <IconMaterialSymbolsAccountCircle className="w-6 h-6" />
+                }
+                active={locationEnum === "profile"}
+                onClickCallbback={openMyProfile}
+                text="Profile"
+              />
+              <MaterialNavItem
+                InactiveIcon={
+                  <IconMaterialSymbolsSettingsOutline className="w-6 h-6" />
+                }
+                ActiveIcon={<IconMaterialSymbolsSettings className="w-6 h-6" />}
+                active={locationEnum === "settings"}
+                onClickCallbback={() => {
+                  setMeSheetOpen(false);
+                  navigate({ to: "/settings" });
+                }}
+                text="Settings"
+              />
+            </div>
+          </ModalSheet>
+        </>
+      ) : (
+        <>
+          <div className="lg:hidden flex items-center fixed bottom-0 left-0 right-0 justify-between px-4 py-3 border-0 border-t-1 dark:border-t-0 shadow border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 z-10">
+            <div className="flex items-center gap-2">
+              <Logo
+                className="h-6 w-6"
+                style={{
+                  color:
+                    "oklch(0.6616 0.2249 calc(25.88 + (var(--safe-hue) - 28))",
+                }}
+              />
+              <span className="font-bold text-lg text-gray-900 dark:text-gray-100">
+                {HOST_MAIN_TITLE}
+                {HOST_SUB_TITLE && (
+                  <span className="text-gray-500 dark:text-gray-400 text-sm">
+                    {HOST_SUB_TITLE}
+                  </span>
+                )}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {/* <Login compact={true} popup={true} /> */}
+              <Link
+                to="/settings"
+                className="rounded-full bg-gray-600 text-gray-100 dark:bg-gray-400 dark:text-gray-900 px-4 py-2 text-sm font-medium text-center"
+              >
+                Log in
+              </Link>
+              <button
+                type="button"
+                aria-label="Menu"
+                onClick={() => setMeSheetOpen(true)}
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-200 text-gray-800 dark:bg-gray-800 dark:text-gray-200"
+              >
+                <IconMaterialSymbolsMoreVert />
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            {/* <Login compact={true} popup={true} /> */}
-            <Link
-              to="/settings"
-              className="rounded-full bg-gray-600 text-gray-100 dark:bg-gray-400 dark:text-gray-900 px-4 py-2 text-sm font-medium text-center"
-            >
-              Log in
-            </Link>
-          </div>
-        </div>
+          <ModalSheet
+            open={meSheetOpen}
+            onOpenChange={setMeSheetOpen}
+            title="Menu"
+          >
+            <div className="px-2 pb-2">
+              <MaterialNavItem
+                InactiveIcon={
+                  <IconMaterialSymbolsHomeOutline className="w-6 h-6" />
+                }
+                ActiveIcon={<IconMaterialSymbolsHome className="w-6 h-6" />}
+                active={locationEnum === "home"}
+                onClickCallbback={() => {
+                  setMeSheetOpen(false);
+                  navigate({ to: "/" });
+                }}
+                text="Home"
+              />
+              <MaterialNavItem
+                InactiveIcon={<IconMaterialSymbolsSearch className="w-6 h-6" />}
+                ActiveIcon={<IconMaterialSymbolsSearch className="w-6 h-6" />}
+                active={locationEnum === "search"}
+                onClickCallbback={() => {
+                  setMeSheetOpen(false);
+                  navigate({ to: "/search" });
+                }}
+                text="Explore"
+              />
+              <MaterialNavItem
+                InactiveIcon={
+                  <IconMaterialSymbolsSettingsOutline className="w-6 h-6" />
+                }
+                ActiveIcon={<IconMaterialSymbolsSettings className="w-6 h-6" />}
+                active={locationEnum === "settings"}
+                onClickCallbback={() => {
+                  setMeSheetOpen(false);
+                  navigate({ to: "/settings" });
+                }}
+                text="Settings"
+              />
+              <MaterialNavItem
+                InactiveIcon={
+                  <IconMaterialSymbolsInfoOutline className="w-6 h-6" />
+                }
+                ActiveIcon={<IconMaterialSymbolsInfo className="w-6 h-6" />}
+                active={locationEnum === "about"}
+                onClickCallbback={() => {
+                  setMeSheetOpen(false);
+                  navigate({ to: "/about" });
+                }}
+                text="About"
+              />
+            </div>
+          </ModalSheet>
+        </>
       )}
 
       <TanStackRouterDevtools position="bottom-left" />

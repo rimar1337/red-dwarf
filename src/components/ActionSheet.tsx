@@ -14,6 +14,8 @@ type ActionSheetProps = {
   trigger?: React.ReactNode;
   /** Accessible name. Rendered as the sheet title on mobile only. */
   title: string;
+  /** Keep the accessible name but skip the visible title row. */
+  hideTitle?: boolean;
   children: React.ReactNode;
   /** Action row for the dialog variant. */
   footer?: React.ReactNode;
@@ -152,6 +154,7 @@ function BottomSheet({
   footer,
   size = "sm",
   modal = false,
+  hideTitle = false,
 }: ActionSheetProps & { modal?: boolean }) {
   const close = React.useCallback(() => onOpenChange(false), [onOpenChange]);
   const drag = useSheetDrag(open, close);
@@ -182,11 +185,13 @@ function BottomSheet({
             <div className="rd-sheet-handle h-1 w-8 rounded-full" />
           </div>
 
-          <div className="flex min-h-[60px] shrink-0 items-center px-6 py-3">
-            <div className="text-[22px] leading-7 text-gray-900 dark:text-gray-100">
-              {title}
+          {hideTitle ? null : (
+            <div className="flex min-h-[60px] shrink-0 items-center px-6 py-3">
+              <div className="text-[22px] leading-7 text-gray-900 dark:text-gray-100">
+                {title}
+              </div>
             </div>
-          </div>
+          )}
 
           <SheetBody close={close}>{children}</SheetBody>
 
