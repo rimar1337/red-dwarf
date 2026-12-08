@@ -6,9 +6,12 @@ import { useAuth } from "~/providers/UnifiedAuthProvider";
 import { renderSnack } from "~/routes/__root";
 import { devModeAtom } from "~/utils/atoms";
 import { toggleBlock } from "~/utils/blockState";
+import type { BookmarkState } from "~/utils/bookmarks";
 import { useQueryProfile } from "~/utils/useQuery";
 import IconMdiAccountCancelOutline from "~icons/mdi/account-cancel-outline.jsx";
 import IconMdiAccountCheckOutline from "~icons/mdi/account-check-outline.jsx";
+import IconMdiBookmark from "~icons/mdi/bookmark.jsx";
+import IconMdiBookmarkOutline from "~icons/mdi/bookmark-outline.jsx";
 import IconMdiContentCopy from "~icons/mdi/content-copy.jsx";
 import IconMdiIdentifier from "~icons/mdi/identifier.jsx";
 import IconMdiLinkVariant from "~icons/mdi/link-variant.jsx";
@@ -21,6 +24,7 @@ import { BlockConfirmDialog } from "./BlockConfirmDialog";
 import { btnstyle, HitSlopButton } from "./UtilityFunctions";
 
 export function PostActionsMenu({
+  bookmark,
   uri,
   cid,
   text,
@@ -28,6 +32,7 @@ export function PostActionsMenu({
   authorHandle,
   blockUri,
 }: {
+  bookmark: BookmarkState;
   uri: string;
   cid: string;
   text: string;
@@ -124,6 +129,21 @@ export function PostActionsMenu({
           </HitSlopButton>
         }
       >
+        {bookmark.enabled ? (
+          <ActionSheetItem
+            icon={
+              bookmark.bookmarked ? (
+                <IconMdiBookmark />
+              ) : (
+                <IconMdiBookmarkOutline />
+              )
+            }
+            label={
+              bookmark.bookmarked ? "Remove from saved posts" : "Save post"
+            }
+            onSelect={bookmark.toggle}
+          />
+        ) : null}
         {text ? (
           <ActionSheetItem
             icon={<IconMdiContentCopy />}

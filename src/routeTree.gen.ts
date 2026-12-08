@@ -15,6 +15,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as FeedsRouteImport } from './routes/feeds'
 import { Route as ModerationRouteImport } from './routes/moderation'
 import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as SavedRouteImport } from './routes/saved'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as PathlessLayoutNestedLayoutRouteImport } from './routes/_pathlessLayout/_nested-layout'
@@ -58,6 +59,11 @@ const ModerationRoute = ModerationRouteImport.update({
 const NotificationsRoute = NotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SavedRoute = SavedRouteImport.update({
+  id: '/saved',
+  path: '/saved',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SearchRoute = SearchRouteImport.update({
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/feeds': typeof FeedsRoute
   '/moderation': typeof ModerationRoute
   '/notifications': typeof NotificationsRoute
+  '/saved': typeof SavedRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/callback/': typeof CallbackIndexRoute
@@ -169,6 +176,7 @@ export interface FileRoutesByTo {
   '/feeds': typeof FeedsRoute
   '/moderation': typeof ModerationRoute
   '/notifications': typeof NotificationsRoute
+  '/saved': typeof SavedRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/callback': typeof CallbackIndexRoute
@@ -192,6 +200,7 @@ export interface FileRoutesById {
   '/feeds': typeof FeedsRoute
   '/moderation': typeof ModerationRoute
   '/notifications': typeof NotificationsRoute
+  '/saved': typeof SavedRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/_pathlessLayout/_nested-layout': typeof PathlessLayoutNestedLayoutRouteWithChildren
@@ -216,6 +225,7 @@ export interface FileRouteTypes {
     | '/feeds'
     | '/moderation'
     | '/notifications'
+    | '/saved'
     | '/search'
     | '/settings'
     | '/callback/'
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/feeds'
     | '/moderation'
     | '/notifications'
+    | '/saved'
     | '/search'
     | '/settings'
     | '/callback'
@@ -259,6 +270,7 @@ export interface FileRouteTypes {
     | '/feeds'
     | '/moderation'
     | '/notifications'
+    | '/saved'
     | '/search'
     | '/settings'
     | '/_pathlessLayout/_nested-layout'
@@ -283,6 +295,7 @@ export interface RootRouteChildren {
   FeedsRoute: typeof FeedsRoute
   ModerationRoute: typeof ModerationRoute
   NotificationsRoute: typeof NotificationsRoute
+  SavedRoute: typeof SavedRoute
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
   CallbackIndexRoute: typeof CallbackIndexRoute
@@ -335,6 +348,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saved': {
+      id: '/saved'
+      path: '/saved'
+      fullPath: '/saved'
+      preLoaderRoute: typeof SavedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/search': {
@@ -499,6 +519,7 @@ const rootRouteChildren: RootRouteChildren = {
   FeedsRoute: FeedsRoute,
   ModerationRoute: ModerationRoute,
   NotificationsRoute: NotificationsRoute,
+  SavedRoute: SavedRoute,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
   CallbackIndexRoute: CallbackIndexRoute,

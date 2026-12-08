@@ -44,10 +44,12 @@ import { UnifiedAuthProvider, useAuth } from "~/providers/UnifiedAuthProvider";
 import { FeedTabOnTop } from "~/routes/index";
 import {
   composerAtom,
+  enableBookmarksAtom,
   hueAtom,
   imgCDNAtom,
   useAtomCssVar,
 } from "~/utils/atoms";
+import { useBookmarksSync } from "~/utils/bookmarks";
 import { useHomeFeeds } from "~/utils/homeFeeds";
 import { seo } from "~/utils/seo";
 import { getAvatarUrl } from "~/utils/useHydrated";
@@ -244,11 +246,13 @@ interface ToastProps {
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   useAtomCssVar(hueAtom, "--tw-gray-hue");
+  useBookmarksSync();
   const location = useLocation();
   const navigate = useNavigate();
   const { agent } = useAuth();
   const isNotifications = location.pathname.startsWith("/notifications");
   const authed = !!agent?.did;
+  const [bookmarksEnabled] = useAtom(enableBookmarksAtom);
   const isProfile =
     agent &&
     (location.pathname === `/profile/${agent?.did}` ||
@@ -256,11 +260,13 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   const isSettings = location.pathname.startsWith("/settings");
   const isSearch = location.pathname.startsWith("/search");
   const isFeeds = location.pathname.startsWith("/feeds");
+  const isSaved = location.pathname.startsWith("/saved");
   const isModeration = location.pathname.startsWith("/moderation");
   const isAbout = location.pathname.startsWith("/about");
 
   const locationEnum:
     | "feeds"
+    | "saved"
     | "search"
     | "settings"
     | "notifications"
@@ -269,19 +275,21 @@ function RootDocument({ children }: { children: React.ReactNode }) {
     | "about"
     | "home" = isFeeds
     ? "feeds"
-    : isSearch
-      ? "search"
-      : isSettings
-        ? "settings"
-        : isNotifications
-          ? "notifications"
-          : isProfile
-            ? "profile"
-            : isModeration
-              ? "moderation"
-              : isAbout
-                ? "about"
-                : "home";
+    : isSaved
+      ? "saved"
+      : isSearch
+        ? "search"
+        : isSettings
+          ? "settings"
+          : isNotifications
+            ? "notifications"
+            : isProfile
+              ? "profile"
+              : isModeration
+                ? "moderation"
+                : isAbout
+                  ? "about"
+                  : "home";
 
   const [, setComposerPost] = useAtom(composerAtom);
 
@@ -364,6 +372,21 @@ function RootDocument({ children }: { children: React.ReactNode }) {
               })
             }
             text="Feeds"
+          />
+          <MaterialNavItem
+            visible={!!agent?.did && bookmarksEnabled}
+            InactiveIcon={
+              <IconMaterialSymbolsBookmarkOutline className="w-6 h-6" />
+            }
+            ActiveIcon={<IconMaterialSymbolsBookmark className="w-6 h-6" />}
+            active={locationEnum === "saved"}
+            onClickCallbback={() =>
+              navigate({
+                to: "/saved",
+                //params: { did: agent.assertDid },
+              })
+            }
+            text="Saved"
           />
           {__MODERATION_PAGE__ && (
             <MaterialNavItem
@@ -666,6 +689,22 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             }
             text="Feeds"
           />
+          <MaterialNavItem
+            small
+            visible={!!agent?.did && bookmarksEnabled}
+            InactiveIcon={
+              <IconMaterialSymbolsBookmarkOutline className="w-6 h-6" />
+            }
+            ActiveIcon={<IconMaterialSymbolsBookmark className="w-6 h-6" />}
+            active={locationEnum === "saved"}
+            onClickCallbback={() =>
+              navigate({
+                to: "/saved",
+                //params: { did: agent.assertDid },
+              })
+            }
+            text="Saved"
+          />
           {__MODERATION_PAGE__ && (
             <MaterialNavItem
               small
@@ -950,6 +989,22 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                 }
               }}
               text="Profile"
+            />
+            <MaterialNavItem
+              small
+              visible={bookmarksEnabled}
+              InactiveIcon={
+                <IconMaterialSymbolsBookmarkOutline className="w-6 h-6" />
+              }
+              ActiveIcon={<IconMaterialSymbolsBookmark className="w-6 h-6" />}
+              active={locationEnum === "saved"}
+              onClickCallbback={() =>
+                navigate({
+                  to: "/saved",
+                  //params: { did: agent.assertDid },
+                })
+              }
+              text="Saved"
             />
             {/* <button
               className={`flex flex-col items-center py-2 px-3 rounded-lg transition-colors flex-1 ${

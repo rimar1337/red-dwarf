@@ -10,8 +10,10 @@ import Login from "~/components/Login";
 import { useAuth } from "~/providers/UnifiedAuthProvider";
 import {
   appviewUrlAtom,
+  bookmarksServiceDidAtom,
   constellationURLAtom,
   defaultAppviewURL,
+  defaultBookmarksServiceDid,
   defaultconstellationURL,
   defaulthue,
   defaultImgCDN,
@@ -23,6 +25,7 @@ import {
   enableAppViewAtom,
   //enableBetaLabelersAtom,
   enableBitesAtom,
+  enableBookmarksAtom,
   enableBridgyTextAtom,
   enableWafrnTextAtom,
   hueAtom,
@@ -46,6 +49,7 @@ export function Settings() {
   const navigate = useNavigate();
   const { agent } = useAuth();
   const [isAppViewEnabled] = useAtom(enableAppViewAtom);
+  const [isBookmarksEnabled] = useAtom(enableBookmarksAtom);
   return (
     <>
       <Header
@@ -247,6 +251,24 @@ export function Settings() {
           title={"AppView URL"}
           description={"Enable text search across posts you've interacted with"}
           init={defaultAppviewURL}
+        />
+      </div>
+      <div className="h-4" />
+      <SwitchSetting
+        atom={enableBookmarksAtom}
+        title={"AppView Bookmarks"}
+        description={
+          "Bookmark post using an AppView-provided service. They aren't stored to your PDS and may be unavailable during outages"
+        }
+      />
+      <div
+        className={`${isBookmarksEnabled ? "" : "opacity-50 pointer-events-none"}`}
+      >
+        <TextInputSetting
+          atom={bookmarksServiceDidAtom}
+          title={"Bookmarks Service DID"}
+          description={"The appview DID that stores your saved posts"}
+          init={defaultBookmarksServiceDid}
         />
       </div>
       <div className="h-4" />

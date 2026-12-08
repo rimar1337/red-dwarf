@@ -43,6 +43,7 @@ import {
   enableWafrnTextAtom,
   imgCDNAtom,
 } from "~/utils/atoms";
+import { useBookmark } from "~/utils/bookmarks";
 import { useGetOneToOneState } from "~/utils/followState";
 import { useFastLike } from "~/utils/likeMutationQueue";
 import { getAvatarUrl, useHydratedEmbed } from "~/utils/useHydrated";
@@ -1306,6 +1307,7 @@ export function UniversalPostRenderer({
   );
   const [repostMenuOpen, setRepostMenuOpen] = useState(false);
   const { liked, toggle, backfill } = useFastLike(post.uri, post.cid);
+  const bookmark = useBookmark(post);
 
   const agentDid = agent?.did;
   const authorDid = post.author.did;
@@ -2197,12 +2199,11 @@ export function UniversalPostRenderer({
                 <div
                   style={{
                     display: "flex",
-                    gap: 32,
                     paddingTop: 8,
                     fontSize: 15,
                     justifyContent: "space-between",
                   }}
-                  className="text-gray-500 dark:text-gray-400"
+                  className="gap-2 text-gray-500 sm:gap-8 dark:text-gray-400"
                 >
                   <HitSlopButton
                     aria-label="Reply"
@@ -2290,6 +2291,34 @@ export function UniversalPostRenderer({
                     {(post.likeCount || 0) + (liked ? 1 : 0)}
                   </HitSlopButton>
                   <div style={{ display: "flex", gap: 8 }}>
+                    {bookmark.enabled ? (
+                      <HitSlopButton
+                        aria-label={
+                          bookmark.bookmarked
+                            ? "Remove from saved posts"
+                            : "Save post"
+                        }
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          bookmark.toggle();
+                        }}
+                        style={{
+                          ...btnstyle,
+                          ...(bookmark.bookmarked ? { color: "#1185FE" } : {}),
+                        }}
+                        className={
+                          (redactWhileLoading_content &&
+                            "animate-pulse blur") ||
+                          undefined
+                        }
+                      >
+                        {bookmark.bookmarked ? (
+                          <IconMdiBookmark />
+                        ) : (
+                          <IconMdiBookmarkOutline />
+                        )}
+                      </HitSlopButton>
+                    ) : null}
                     <HitSlopButton
                       aria-label="Copy link to post"
                       onClick={async (e) => {
@@ -2318,6 +2347,7 @@ export function UniversalPostRenderer({
                       <IconMdiShareVariant />
                     </HitSlopButton>
                     <PostActionsMenu
+                      bookmark={bookmark}
                       uri={post.uri}
                       cid={post.cid}
                       text={(post.record as { text?: string }).text ?? ""}

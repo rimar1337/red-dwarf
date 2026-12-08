@@ -21,6 +21,7 @@ import React, {
 } from "react";
 
 import { defaultAppviewURL, quickAuthAtom } from "~/utils/atoms";
+import { queryClient } from "~/utils/queryClient";
 
 import { oauthClient, oauthEvents } from "../utils/oauthClient";
 
@@ -141,6 +142,8 @@ export const UnifiedAuthProvider = ({
     setOauthSession(null);
     setStatus("signedOut");
     setQuickAuth(null);
+    // saved posts are private and persisted; don't leave them for the next account
+    queryClient.removeQueries({ queryKey: ["bookmarks"] });
   }, [setQuickAuth]);
 
   const initialize = useCallback(async () => {

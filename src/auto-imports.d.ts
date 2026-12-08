@@ -9,6 +9,8 @@ declare global {
   const IconMaterialSymbolsAccountCircle: typeof import('~icons/material-symbols/account-circle.jsx').default
   const IconMaterialSymbolsAccountCircleOutline: typeof import('~icons/material-symbols/account-circle-outline.jsx').default
   const IconMaterialSymbolsArrowBack: typeof import('~icons/material-symbols/arrow-back.jsx').default
+  const IconMaterialSymbolsBookmark: typeof import('~icons/material-symbols/bookmark.jsx').default
+  const IconMaterialSymbolsBookmarkOutline: typeof import('~icons/material-symbols/bookmark-outline.jsx').default
   const IconMaterialSymbolsHome: typeof import('~icons/material-symbols/home.jsx').default
   const IconMaterialSymbolsHomeOutline: typeof import('~icons/material-symbols/home-outline.jsx').default
   const IconMaterialSymbolsInfo: typeof import('~icons/material-symbols/info.jsx').default
@@ -25,6 +27,8 @@ declare global {
   const IconMaterialSymbolsTag: typeof import('~icons/material-symbols/tag.jsx').default
   const IconMdiAccountCircle: typeof import("~icons/mdi/account-circle.jsx").default
   const IconMdiAccountPlus: typeof import("~icons/mdi/account-plus.jsx").default
+  const IconMdiBookmark: typeof import('~icons/mdi/bookmark.jsx').default
+  const IconMdiBookmarkOutline: typeof import('~icons/mdi/bookmark-outline.jsx').default
   const IconMdiCardsHeart: typeof import('~icons/mdi/cards-heart.jsx').default
   const IconMdiCardsHeartOutline: typeof import('~icons/mdi/cards-heart-outline.jsx').default
   const IconMdiCheck: typeof import('~icons/mdi/check.jsx').default

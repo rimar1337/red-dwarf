@@ -174,6 +174,17 @@ export const appviewUrlAtom = atomWithStorage<string>(
   defaultAppviewURL,
 );
 
+export const defaultBookmarksServiceDid = "did:web:api.bsky.app";
+export const bookmarksServiceDidAtom = atomWithStorage<string>(
+  "BookmarksServiceDid",
+  defaultBookmarksServiceDid,
+);
+
+export const enableBookmarksAtom = atomWithStorage<boolean>(
+  "enableBookmarksAtom",
+  true,
+);
+
 // polls state
 
 export type PollVoteStatus = "pending" | "confirmed";
