@@ -1,4 +1,4 @@
-import { AtUri } from "@atproto/api";
+import { type AppBskyFeedLike, AtUri } from "@atproto/api";
 import { TID } from "@atproto/common-web";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAtom } from "jotai";
@@ -29,6 +29,10 @@ export type UnlikeMutation = {
 };
 export type Mutation = LikeMutation | UnlikeMutation;
 
+const LIKE_SYNC_LIMIT = 100;
+const LIKE_SYNC_INTERVAL = 1000 * 60 * 60 * 2;
+const LIKE_SYNC_CHECK = 1000 * 60 * 5;
+
 interface LikeMutationQueueContextType {
   fastState: (target: string) => LikeRecord | null | undefined;
   fastToggle: (target: string, cid: string) => void;
@@ -56,6 +60,14 @@ export function LikeMutationQueueProvider({
 
   const queueRef = useRef<Mutation[]>([]);
   const runningRef = useRef(false);
+  const syncingRef = useRef(false);
+  const lastSyncRef = useRef(0);
+  const lastSyncDidRef = useRef<string | undefined>(undefined);
+  const currentDidRef = useRef<string | undefined>(agent?.did);
+
+  useEffect(() => {
+    currentDidRef.current = agent?.did;
+  }, [agent?.did]);
 
   const fastState = (target: string) => likedPosts[target];
 
@@ -88,6 +100,111 @@ export function LikeMutationQueueProvider({
     },
     [setFastState],
   );
+
+  const syncLikes = useCallback(async () => {
+    if (!agent?.did) return;
+    if (syncingRef.current) return;
+    if (runningRef.current || queueRef.current.length > 0) return;
+
+    syncingRef.current = true;
+    const snapshot = likedPostsRef.current;
+    const did = agent.did;
+
+    try {
+      const res = await agent.com.atproto.repo.listRecords({
+        repo: agent.did,
+        collection: "app.bsky.feed.like",
+        limit: LIKE_SYNC_LIMIT,
+      });
+      if (currentDidRef.current !== did) return;
+      if (runningRef.current || queueRef.current.length > 0) return;
+
+      const fetched = new Map<string, LikeRecord>();
+      for (const record of res.data.records) {
+        const value = record.value as AppBskyFeedLike.Record | undefined;
+        const target = value?.subject?.uri;
+        if (!target || fetched.has(target)) continue;
+        fetched.set(target, {
+          target,
+          uri: record.uri,
+          cid: record.cid,
+        });
+      }
+
+      const last = res.data.records.at(-1);
+      const boundary =
+        res.data.records.length === LIKE_SYNC_LIMIT && last
+          ? new AtUri(last.uri).rkey
+          : undefined;
+      const pendingTargets = new Set(queueRef.current.map((m) => m.target));
+
+      setLikedPosts((prev) => {
+        const next = { ...prev };
+
+        for (const [target, record] of fetched) {
+          if (pendingTargets.has(target)) continue;
+          if (prev[target] !== snapshot[target]) continue;
+          next[target] = record;
+        }
+
+        for (const [target, record] of Object.entries(prev)) {
+          if (!record || record.uri === "pending") continue;
+          if (pendingTargets.has(target) || fetched.has(target)) continue;
+          if (prev[target] !== snapshot[target]) continue;
+          if (boundary !== undefined) {
+            let rkey: string;
+            try {
+              rkey = new AtUri(record.uri).rkey;
+            } catch {
+              continue;
+            }
+            if (rkey < boundary) continue;
+          }
+          next[target] = null;
+        }
+
+        return next;
+      });
+
+      lastSyncRef.current = Date.now();
+    } catch (err) {
+      console.error("Like sync failed:", err);
+    } finally {
+      syncingRef.current = false;
+    }
+  }, [agent, setLikedPosts]);
+
+  useEffect(() => {
+    if (!agent?.did) return;
+
+    if (lastSyncDidRef.current !== agent.did) {
+      lastSyncDidRef.current = agent.did;
+      lastSyncRef.current = 0;
+    }
+
+    const maybeSync = () => {
+      if (runningRef.current || queueRef.current.length > 0) return;
+      if (
+        lastSyncRef.current !== 0 &&
+        Date.now() - lastSyncRef.current < LIKE_SYNC_INTERVAL
+      ) {
+        return;
+      }
+      void syncLikes();
+    };
+
+    maybeSync();
+    const interval = window.setInterval(maybeSync, LIKE_SYNC_CHECK);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") maybeSync();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [agent?.did, syncLikes]);
 
   /**
    *

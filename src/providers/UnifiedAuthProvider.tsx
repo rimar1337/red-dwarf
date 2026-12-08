@@ -10,7 +10,7 @@ import {
   TokenRefreshError,
   TokenRevokedError,
 } from "@atproto/oauth-client-browser";
-import { useAtom } from "jotai";
+import { useAtom, useSetAtom } from "jotai";
 import React, {
   createContext,
   use,
@@ -20,7 +20,11 @@ import React, {
   useState,
 } from "react";
 
-import { defaultAppviewURL, quickAuthAtom } from "~/utils/atoms";
+import {
+  defaultAppviewURL,
+  internalLikedPostsAtom,
+  quickAuthAtom,
+} from "~/utils/atoms";
 import { queryClient } from "~/utils/queryClient";
 
 import { oauthClient, oauthEvents } from "../utils/oauthClient";
@@ -135,6 +139,7 @@ export const UnifiedAuthProvider = ({
   const [authMethod, setAuthMethod] = useState<AuthMethod>(null);
   const [oauthSession, setOauthSession] = useState<OAuthSession | null>(null);
   const [, setQuickAuth] = useAtom(quickAuthAtom);
+  const setLikedPosts = useSetAtom(internalLikedPostsAtom);
 
   const clearAuthState = useCallback(() => {
     setAgent(null);
@@ -142,9 +147,10 @@ export const UnifiedAuthProvider = ({
     setOauthSession(null);
     setStatus("signedOut");
     setQuickAuth(null);
+    setLikedPosts({});
     // saved posts are private and persisted; don't leave them for the next account
     queryClient.removeQueries({ queryKey: ["bookmarks"] });
-  }, [setQuickAuth]);
+  }, [setQuickAuth, setLikedPosts]);
 
   const initialize = useCallback(async () => {
     try {
