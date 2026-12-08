@@ -1391,7 +1391,11 @@ export function UniversalPostRenderer({
     ? extraOptionalItemInfo.reply
     : undefined;
 
-  const hasContextRow = !!isRepost || !!pinned;
+  const isReasonPin = extraOptionalItemInfo
+    ? AppBskyFeedDefs.isReasonPin(extraOptionalItemInfo.reason)
+    : false;
+  const showPinned = !!pinned || isReasonPin;
+  const hasContextRow = !!isRepost || showPinned;
 
   const emergencySalt = randomString();
 
@@ -1765,7 +1769,7 @@ export function UniversalPostRenderer({
         }}
         className="border-gray-200 dark:border-gray-800"
       >
-        {pinned && (
+        {showPinned && (
           <div
             style={{
               marginLeft: 36,

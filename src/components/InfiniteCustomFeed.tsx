@@ -114,6 +114,7 @@ export function InfiniteCustomFeed({
               atUri={item.post}
               feedviewpost={true}
               repostedby={!!item.reason?.$type && (item.reason as any)?.repost}
+              pinned={isPinnedReason(item.reason)}
             />
           );
       })}
@@ -183,6 +184,15 @@ function FeedError({
         {retrying ? "Retrying..." : "Try again"}
       </button>
     </div>
+  );
+}
+
+function isPinnedReason(reason: unknown): boolean {
+  if (!reason || typeof reason !== "object") return false;
+  const type = (reason as { $type?: unknown }).$type;
+  return (
+    type === "app.bsky.feed.defs#reasonPin" ||
+    type === "app.bsky.feed.defs#skeletonReasonPin"
   );
 }
 
