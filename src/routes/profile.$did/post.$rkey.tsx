@@ -209,15 +209,16 @@ export function ProfilePostComponent({
 
   const [slingshoturl] = useAtom(slingshotURLAtom);
 
+  const needsIdentity = !did.startsWith("did:");
   const {
     data: identity,
     isLoading: isIdentityLoading,
     error: identityError,
   } = useQueryFastAVIdentity(
-    showMainPostRoute ? did : undefined,
+    needsIdentity && showMainPostRoute ? did : undefined,
     slingshoturl,
     queryClient,
-    true,
+    needsIdentity && showMainPostRoute,
   );
 
   const resolvedDid = did.startsWith("did:") ? did : identity?.did;
@@ -559,9 +560,9 @@ export function ProfilePostComponent({
   ]);
 
   if ((!did || !rkey) && showMainPostRoute) return <div>Invalid post URI</div>;
-  if (isIdentityLoading && showMainPostRoute)
+  if (needsIdentity && isIdentityLoading && showMainPostRoute)
     return <div>Resolving handle...</div>;
-  if (identityError && showMainPostRoute)
+  if (needsIdentity && identityError && showMainPostRoute)
     return <div style={{ color: "red" }}>{identityError.message}</div>;
   if (!atUri && showMainPostRoute)
     return <div>Could not construct post URI.</div>;
