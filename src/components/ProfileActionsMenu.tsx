@@ -1,11 +1,14 @@
+import { type Agent } from "@atproto/api";
+import { TID } from "@atproto/common-web";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import * as React from "react";
 
 import { useAuth } from "~/providers/UnifiedAuthProvider";
 import { renderSnack } from "~/routes/__root";
-import { devModeAtom } from "~/utils/atoms";
+import { devModeAtom, enableBitesAtom } from "~/utils/atoms";
 import { toggleBlock } from "~/utils/blockState";
+import { useQueryIdentity } from "~/utils/useQuery";
 import IconMdiAccountCancelOutline from "~icons/mdi/account-cancel-outline.jsx";
 import IconMdiAccountCheckOutline from "~icons/mdi/account-check-outline.jsx";
 import IconMdiAt from "~icons/mdi/at.jsx";
@@ -28,6 +31,8 @@ export function ProfileActionsMenu({
   const { agent } = useAuth();
   const queryClient = useQueryClient();
   const devMode = useAtomValue(devModeAtom);
+  const bitesEnabled = useAtomValue(enableBitesAtom);
+  const { data: identity } = useQueryIdentity(did);
   const [open, setOpen] = React.useState(false);
   const [confirmBlockOpen, setConfirmBlockOpen] = React.useState(false);
 
@@ -91,6 +96,17 @@ export function ProfileActionsMenu({
           label="Copy handle"
           onSelect={() => copy(`@${handle}`, "Handle copied")}
         />
+        {bitesEnabled ? (
+          <ActionSheetItem
+            label="Bite"
+            onSelect={() =>
+              void sendBite({
+                agent: agent ?? undefined,
+                targetDid: identity?.did,
+              })
+            }
+          />
+        ) : null}
         {devMode ? (
           <>
             <ActionSheetItem
@@ -134,4 +150,44 @@ export function ProfileActionsMenu({
       />
     </>
   );
+}
+
+async function sendBite({
+  agent,
+  targetDid,
+}: {
+  agent?: Agent;
+  targetDid?: string;
+}) {
+  if (!agent?.did || !targetDid) {
+    renderSnack({
+      title: "Bite Failed",
+      description: "You must be logged-in to bite someone.",
+    });
+    return;
+  }
+  const newRecord = {
+    repo: agent.did,
+    collection: "net.wafrn.feed.bite",
+    rkey: TID.next().toString(),
+    record: {
+      $type: "net.wafrn.feed.bite",
+      subject: "at://" + targetDid,
+      createdAt: new Date().toISOString(),
+    },
+  };
+
+  try {
+    await agent.com.atproto.repo.createRecord(newRecord);
+    renderSnack({
+      title: "Bite Sent",
+      description: "Your bite was delivered.",
+    });
+  } catch (err) {
+    console.error("Bite failed:", err);
+    renderSnack({
+      title: "Bite Failed",
+      description: "Your bite failed to be delivered.",
+    });
+  }
 }

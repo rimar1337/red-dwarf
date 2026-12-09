@@ -1,6 +1,5 @@
-import { Agent, RichText } from "@atproto/api";
+import { RichText } from "@atproto/api";
 import * as ATPAPI from "@atproto/api";
-import { TID } from "@atproto/common-web";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useAtom } from "jotai";
@@ -29,12 +28,7 @@ import { getGetHydratedLabelDefs, useAutoLabels } from "~/hooks/useAutoLabels";
 import type { HydratedLabelValueDefinition } from "~/providers/AutoLabelProvider";
 //import { useModeration } from "~/hooks/useModeration";
 import { getPublicAgent, useAuth } from "~/providers/UnifiedAuthProvider";
-import {
-  appviewUrlAtom,
-  enableBitesAtom,
-  imgCDNAtom,
-  profileChipsAtom,
-} from "~/utils/atoms";
+import { appviewUrlAtom, imgCDNAtom, profileChipsAtom } from "~/utils/atoms";
 import { toggleBlock } from "~/utils/blockState";
 import {
   toggleFollow,
@@ -60,7 +54,6 @@ import {
 // for some reason which i dont know.
 import IconMdiShieldOutline from "~icons/mdi/shield-outline.jsx";
 
-import { renderSnack } from "../__root";
 import { Chip, NotificationItem } from "../notifications";
 
 export const Route = createFileRoute("/profile/$did/")({
@@ -422,7 +415,6 @@ function ProfileComponent() {
         </div>
 
         <div className="absolute right-[16px] top-[170px] flex flex-row gap-2.5">
-          <BiteButton targetdidorhandle={did} />
           {/* 
             todo: full follow and unfollow backfill (along with partial likes backfill, 
             just enough for it to be useful) 
@@ -1263,78 +1255,6 @@ export function FollowButton({
       ) : null}
     </>
   );
-}
-
-export function BiteButton({
-  targetdidorhandle,
-}: {
-  targetdidorhandle: string;
-}) {
-  const { agent } = useAuth();
-  const { data: identity } = useQueryIdentity(targetdidorhandle);
-  const [show] = useAtom(enableBitesAtom);
-
-  if (!show) return;
-
-  return (
-    <>
-      <button
-        onClick={async (e) => {
-          e.stopPropagation();
-          await sendBite({
-            agent: agent || undefined,
-            targetDid: identity?.did,
-          });
-        }}
-        className=" shrink-0 font-medium rounded-full h-10 bg-gray-300 dark:bg-gray-600 hover:bg-gray-400 dark:hover:bg-gray-500 transition-colors px-4 py-2 text-[14px]"
-      >
-        Bite
-      </button>
-    </>
-  );
-}
-
-async function sendBite({
-  agent,
-  targetDid,
-}: {
-  agent?: Agent;
-  targetDid?: string;
-}) {
-  if (!agent?.did || !targetDid) {
-    renderSnack({
-      title: "Bite Failed",
-      description: "You must be logged-in to bite someone.",
-      //button: { label: 'Try Again', onClick: () => console.log('whatever') },
-    });
-    return;
-  }
-  const newRecord = {
-    repo: agent.did,
-    collection: "net.wafrn.feed.bite",
-    rkey: TID.next().toString(),
-    record: {
-      $type: "net.wafrn.feed.bite",
-      subject: "at://" + targetDid,
-      createdAt: new Date().toISOString(),
-    },
-  };
-
-  try {
-    await agent.com.atproto.repo.createRecord(newRecord);
-    renderSnack({
-      title: "Bite Sent",
-      description: "Your bite was delivered.",
-      //button: { label: 'Undo', onClick: () => console.log('Undo clicked') },
-    });
-  } catch (err) {
-    console.error("Bite failed:", err);
-    renderSnack({
-      title: "Bite Failed",
-      description: "Your bite failed to be delivered.",
-      //button: { label: 'Try Again', onClick: () => console.log('whatever') },
-    });
-  }
 }
 
 export function Mutual({ targetdidorhandle }: { targetdidorhandle: string }) {

@@ -2377,7 +2377,6 @@ export function UniversalPostRenderer({
                       <IconMdiShareVariant />
                     </HitSlopButton>
                     <PostActionsMenu
-                      bookmark={bookmark}
                       uri={post.uri}
                       cid={post.cid}
                       text={(post.record as { text?: string }).text ?? ""}
