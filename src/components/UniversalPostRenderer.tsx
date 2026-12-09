@@ -90,6 +90,7 @@ export interface UniversalPostRendererATURILoaderProps {
   filterNoReplies?: boolean;
   filterMustHaveMedia?: boolean;
   filterMustBeReply?: boolean;
+  readOnly?: boolean;
 }
 
 export function UniversalPostRendererATURILoader({
@@ -113,6 +114,7 @@ export function UniversalPostRendererATURILoader({
   filterNoReplies,
   filterMustHaveMedia,
   filterMustBeReply,
+  readOnly,
 }: UniversalPostRendererATURILoaderProps) {
   const [usesAV] = useAtom(enableAppViewAtom);
   if (usesAV) {
@@ -138,6 +140,7 @@ export function UniversalPostRendererATURILoader({
         filterNoReplies={filterNoReplies}
         filterMustHaveMedia={filterMustHaveMedia}
         filterMustBeReply={filterMustBeReply}
+        readOnly={readOnly}
       />
     );
   }
@@ -163,6 +166,7 @@ export function UniversalPostRendererATURILoader({
       filterNoReplies={filterNoReplies}
       filterMustHaveMedia={filterMustHaveMedia}
       filterMustBeReply={filterMustBeReply}
+      readOnly={readOnly}
     />
   );
 }
@@ -195,13 +199,16 @@ export function UniversalPostRendererATURILoader_AppView({
   filterNoReplies,
   filterMustHaveMedia,
   filterMustBeReply,
+  readOnly,
 }: UniversalPostRendererATURILoaderProps) {
   const [avurl] = useAtom(appviewUrlAtom);
   const navigate = useNavigate();
   const parsedaturi = new AtUri(atUri);
 
-  const [selfBottomBorder, setSelfBottomBorder] = useState(true);
-  const [selfBottomReplyLine, setSelfBottomReplyLine] = useState(false);
+  const [selfBottomBorder, setSelfBottomBorder] = useState(bottomBorder);
+  const [selfBottomReplyLine, setSelfBottomReplyLine] = useState(
+    bottomReplyLine ?? false,
+  );
 
   // todo: consider providing an option to opt into constellation counts instead of the appview's
   const { data, isLoading, isEnabled, isError, error } =
@@ -247,6 +254,7 @@ export function UniversalPostRendererATURILoader_AppView({
         filterNoReplies={filterNoReplies}
         filterMustHaveMedia={filterMustHaveMedia}
         filterMustBeReply={filterMustBeReply}
+        readOnly={readOnly}
       />
     );
   }
@@ -298,23 +306,30 @@ export function UniversalPostRendererATURILoader_AppView({
       <UniversalPostRenderer
         referral={["appview"]}
         expanded={detailed}
-        onPostClick={() =>
-          parsedaturi &&
-          navigate({
-            to: "/profile/$did/post/$rkey",
-            params: { did: parsedaturi.host, rkey: parsedaturi.rkey },
-            resetScroll: false,
-          })
+        onPostClick={
+          readOnly
+            ? undefined
+            : () =>
+                parsedaturi &&
+                navigate({
+                  to: "/profile/$did/post/$rkey",
+                  params: { did: parsedaturi.host, rkey: parsedaturi.rkey },
+                  resetScroll: false,
+                })
         }
-        onProfileClick={(e) => {
-          e.stopPropagation();
-          if (parsedaturi) {
-            navigate({
-              to: "/profile/$did",
-              params: { did: parsedaturi.host },
-            });
-          }
-        }}
+        onProfileClick={
+          readOnly
+            ? undefined
+            : (e) => {
+                e.stopPropagation();
+                if (parsedaturi) {
+                  navigate({
+                    to: "/profile/$did",
+                    params: { did: parsedaturi.host },
+                  });
+                }
+              }
+        }
         post={
           data || {
             uri: atUri,
@@ -352,6 +367,7 @@ export function UniversalPostRendererATURILoader_AppView({
         maxReplies={maxReplies}
         isQuote={isQuote}
         constellationLinks={{}}
+        readOnly={readOnly}
       />
       {replies > 0 && (
         <MicrocosmReplyChainFetcher
@@ -398,6 +414,7 @@ export function UniversalPostRendererATURILoader_Microcosm({
   filterNoReplies,
   filterMustHaveMedia,
   filterMustBeReply,
+  readOnly,
 }: UniversalPostRendererATURILoaderProps) {
   // todo remove this once tree rendering is implemented, use a prop like isTree
   const TEMPLINEAR = true;
@@ -609,6 +626,7 @@ export function UniversalPostRendererATURILoader_Microcosm({
         filterNoReplies={filterNoReplies}
         filterMustHaveMedia={filterMustHaveMedia}
         filterMustBeReply={filterMustBeReply}
+        readOnly={readOnly}
       />
       <MicrocosmReplyChainRenderer
         atUri={atUri}
@@ -936,6 +954,7 @@ export function UniversalPostRendererRawRecordShim({
   filterNoReplies,
   filterMustHaveMedia,
   filterMustBeReply,
+  readOnly,
 }: {
   postRecord?: GetRecordJSON<ATPAPI.AppBskyFeedPost.Record>;
   profileRecord?: GetRecordJSON<ATPAPI.AppBskyActorProfile.Record>;
@@ -963,6 +982,7 @@ export function UniversalPostRendererRawRecordShim({
   filterNoReplies?: boolean;
   filterMustHaveMedia?: boolean;
   filterMustBeReply?: boolean;
+  readOnly?: boolean;
 }) {
   const navigate = useNavigate();
 
@@ -1101,23 +1121,30 @@ export function UniversalPostRendererRawRecordShim({
     <>
       <UniversalPostRenderer
         expanded={detailed}
-        onPostClick={() =>
-          parsedaturi &&
-          navigate({
-            to: "/profile/$did/post/$rkey",
-            params: { did: parsedaturi.host, rkey: parsedaturi.rkey },
-            resetScroll: false,
-          })
+        onPostClick={
+          readOnly
+            ? undefined
+            : () =>
+                parsedaturi &&
+                navigate({
+                  to: "/profile/$did/post/$rkey",
+                  params: { did: parsedaturi.host, rkey: parsedaturi.rkey },
+                  resetScroll: false,
+                })
         }
-        onProfileClick={(e) => {
-          e.stopPropagation();
-          if (parsedaturi) {
-            navigate({
-              to: "/profile/$did",
-              params: { did: parsedaturi.host },
-            });
-          }
-        }}
+        onProfileClick={
+          readOnly
+            ? undefined
+            : (e) => {
+                e.stopPropagation();
+                if (parsedaturi) {
+                  navigate({
+                    to: "/profile/$did",
+                    params: { did: parsedaturi.host },
+                  });
+                }
+              }
+        }
         post={fakepost}
         uprrrsauthor={fakeprofileviewdetailed}
         salt={aturi}
@@ -1138,6 +1165,7 @@ export function UniversalPostRendererRawRecordShim({
         maxReplies={maxReplies}
         isQuote={isQuote}
         constellationLinks={links}
+        readOnly={readOnly}
       />
     </>
   );
@@ -1170,6 +1198,7 @@ export function UniversalPostRenderer({
   maxReplies,
   constellationLinks,
   referral,
+  readOnly = false,
 }: {
   post: AppBskyFeedDefs.PostView;
   uprrrsauthor?: AppBskyActorDefs.ProfileViewDetailed;
@@ -1197,6 +1226,7 @@ export function UniversalPostRenderer({
   maxReplies?: number;
   constellationLinks?: any;
   referral?: string[];
+  readOnly?: boolean;
 }) {
   // todo move moderation to one of the UniversalPostRenderer wrapper components, and not the pure renderer component. please. thanks
   // todo please move all moderation including labeling and blocks into a wrapper component please i beg you
@@ -2195,7 +2225,7 @@ export function UniversalPostRenderer({
                   </div>
                 )}
               </>
-              {!isQuote && (
+              {!isQuote && !readOnly && (
                 <div
                   style={{
                     display: "flex",

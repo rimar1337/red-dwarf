@@ -47,6 +47,8 @@ declare global {
   const IconMdiPencilOutline: typeof import('~icons/mdi/pencil-outline.jsx').default
   const IconMdiPin: typeof import('~icons/mdi/pin.jsx').default
   const IconMdiPlayCircle: typeof import('~icons/mdi/play-circle.jsx').default
+  const IconMdiPlus: typeof import('~icons/mdi/plus.jsx').default
+  const IconMdiPoll: typeof import('~icons/mdi/poll.jsx').default
   const IconMdiRepeat: typeof import('~icons/mdi/repeat.jsx').default
   const IconMdiRepeatGreen: typeof import("~icons/mdi/repeat-green.jsx").default
   const IconMdiReply: typeof import('~icons/mdi/reply.jsx').default
@@ -54,6 +56,7 @@ declare global {
   const IconMdiShareVariant: typeof import('~icons/mdi/share-variant.jsx').default
   const IconMdiShield: typeof import('~icons/mdi/shield.jsx').default
   const IconMdiShieldOutline: typeof import('~icons/mdi/shield-outline.jsx').default
+  const IconMdiTranslate: typeof import('~icons/mdi/translate.jsx').default
   const IconMdiVerified: typeof import('~icons/mdi/verified.jsx').default
   const IconMdiWarning: typeof import('~icons/mdi/warning.jsx').default
 }

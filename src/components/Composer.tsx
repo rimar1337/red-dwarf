@@ -1,558 +1,683 @@
-import { AppBskyRichtextFacet, RichText } from "@atproto/api";
+import { AppBskyRichtextFacet, AtUri, RichText } from "@atproto/api";
 import { TID } from "@atproto/common-web";
 import { useAtom } from "jotai";
-import { Dialog, Switch } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 
 import { useAuth } from "~/providers/UnifiedAuthProvider";
-import { composerAtom } from "~/utils/atoms";
-import { useQueryPost } from "~/utils/useQuery";
+import { composerAtom, type ComposerState, imgCDNAtom } from "~/utils/atoms";
+import { getAvatarUrl } from "~/utils/useHydrated";
+import { useQueryPost, useQueryProfile } from "~/utils/useQuery";
 
-import { ProfileThing } from "./Login";
+import { ActionSheetItem, ModalSheet } from "./ActionSheet";
+import { Button } from "./Button";
+import {
+  type ComposerEmbedDraft,
+  emptyPollDraft,
+  isPollDraftValid,
+  prepareEmbed,
+} from "./composer/embeds";
+import { PollDraftEditor } from "./composer/PollDraftEditor";
+import {
+  defaultPostLanguage,
+  POST_LANGUAGES,
+  THREADGATE_OPTIONS,
+  threadgateAllow,
+  type ThreadgateValue,
+} from "./composer/settings";
 import { useOGGenerator } from "./OGPoll";
 import { UniversalPostRendererATURILoader } from "./UniversalPostRenderer";
 
 const MAX_POST_GRAPHEMES = 300;
+const GUTTER_COLUMN = "42px";
 
-// Helper to calculate expiry dates
-const addHours = (date: Date, h: number) => {
-  const newDate = new Date(date);
-  newDate.setTime(newDate.getTime() + h * 60 * 60 * 1000);
-  return newDate;
+type StrongRef = { uri: string; cid: string };
+type ReplyRef = { root: StrongRef; parent: StrongRef };
+type Draft = {
+  id: string;
+  text: string;
+  embed: ComposerEmbedDraft | null;
 };
+type OpenComposerState = Exclude<ComposerState, { kind: "closed" }>;
 
 export function Composer() {
-  const { generate, element: generatorElement } = useOGGenerator();
-
   const [composerState, setComposerState] = useAtom(composerAtom);
+
+  if (composerState.kind === "closed") return null;
+
+  return (
+    <ComposerDialog
+      key={composerState.kind}
+      state={composerState}
+      onClose={() => setComposerState({ kind: "closed" })}
+    />
+  );
+}
+
+function ComposerDialog({
+  onClose,
+  state,
+}: {
+  onClose: () => void;
+  state: OpenComposerState;
+}) {
+  const { generate, element: generatorElement } = useOGGenerator();
   const { agent } = useAuth();
 
-  const [postText, setPostText] = useState("");
+  const idRef = useRef(0);
+  const nextDraftId = () => `draft-${++idRef.current}`;
+
+  const [drafts, setDrafts] = useState<Draft[]>(() => [
+    { id: "draft-0", text: "", embed: null },
+  ]);
+  const [activeId, setActiveId] = useState("draft-0");
+  const [language, setLanguage] = useState(defaultPostLanguage);
+  const [threadGate, setThreadGate] = useState<ThreadgateValue>("everyone");
+  const [publishedHead, setPublishedHead] = useState<{
+    root: StrongRef;
+    head: StrongRef;
+    first: StrongRef;
+  } | null>(null);
   const [posting, setPosting] = useState(false);
   const [postSuccess, setPostSuccess] = useState(false);
   const [postError, setPostError] = useState<string | null>(null);
+  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
+  const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
+  const [threadgateSheetOpen, setThreadgateSheetOpen] = useState(false);
 
-  // Poll State
-  const [showPoll, setShowPoll] = useState(false);
-  const [pollData, setPollData] = useState({
-    a: "",
-    b: "",
-    c: "",
-    d: "",
-    duration: "24",
-    expiry: addHours(new Date(), 24),
-  });
+  const [imgcdn] = useAtom(imgCDNAtom);
+  const { data: myProfile } = useQueryProfile(
+    agent?.assertDid
+      ? `at://${agent.assertDid}/app.bsky.actor.profile/self`
+      : undefined,
+  );
+  const avatarUrl = getAvatarUrl(imgcdn, myProfile?.value, agent?.assertDid);
 
-  useEffect(() => {
-    // Reset Everything on Open/Close
-    setPostText("");
-    setPosting(false);
-    setPostSuccess(false);
-    setPostError(null);
-    setShowPoll(false);
-    setPollData({
-      a: "",
-      b: "",
-      c: "",
-      d: "",
-      duration: "24",
-      expiry: addHours(new Date(), 24),
-    });
-  }, [composerState.kind]);
+  const activeDraft =
+    drafts.find((draft) => draft.id === activeId) ?? drafts[0];
+  const isReply = state.kind === "reply";
+  const isQuote = state.kind === "quote";
 
-  const parentUri =
-    composerState.kind === "reply"
-      ? composerState.parent
-      : composerState.kind === "quote"
-        ? composerState.subject
-        : undefined;
+  const parentUri = isReply
+    ? state.parent
+    : isQuote
+      ? state.subject
+      : undefined;
 
   const { data: parentPost, isLoading: isParentLoading } =
     useQueryPost(parentUri);
 
-  async function handlePost() {
-    const graphemes = new RichText({ text: postText }).graphemeLength;
+  const isParentMissing =
+    (isReply || isQuote) && !isParentLoading && !parentPost;
 
-    if (!agent || !postText.trim() || graphemes > MAX_POST_GRAPHEMES) return;
+  const updateDraft = (id: string, patch: Partial<Draft>) => {
+    setDrafts((prev) =>
+      prev.map((draft) => (draft.id === id ? { ...draft, ...patch } : draft)),
+    );
+  };
+
+  const addDraft = () => {
+    const index = drafts.findIndex((draft) => draft.id === activeId);
+    const id = nextDraftId();
+    const next = [...drafts];
+    next.splice((index >= 0 ? index : drafts.length - 1) + 1, 0, {
+      id,
+      text: "",
+      embed: null,
+    });
+    setDrafts(next);
+    setActiveId(id);
+  };
+
+  const removeDraft = (id: string) => {
+    if (drafts.length <= 1) return;
+    const index = drafts.findIndex((draft) => draft.id === id);
+    const next = drafts.filter((draft) => draft.id !== id);
+    setDrafts(next);
+    if (activeId === id) {
+      setActiveId(next[Math.max(0, index - 1)].id);
+    }
+  };
+
+  const graphemes = (text: string) => new RichText({ text }).graphemeLength;
+
+  const hasContent = drafts.some(
+    (draft) => draft.text.trim().length > 0 || draft.embed !== null,
+  );
+  const hasInvalidDraft = drafts.some(
+    (draft) =>
+      graphemes(draft.text) > MAX_POST_GRAPHEMES ||
+      (draft.embed !== null && !isPollDraftValid(draft.embed.poll)),
+  );
+  const activeCharsLeft = MAX_POST_GRAPHEMES - graphemes(activeDraft.text);
+
+  const requestClose = () => {
+    if (posting) return;
+    if (postSuccess || !hasContent) {
+      onClose();
+      return;
+    }
+    setConfirmDiscardOpen(true);
+  };
+
+  async function publishDraft({
+    draft,
+    langs,
+    quote,
+    reply,
+  }: {
+    draft: Draft;
+    langs: string[];
+    quote?: StrongRef;
+    reply?: ReplyRef;
+  }): Promise<StrongRef> {
+    if (!agent) throw new Error("Not signed in");
+
+    const rkey = TID.nextStr();
+    const rt = new RichText({ text: draft.text });
+    await rt.detectFacets(agent);
+
+    if (rt.facets?.length) {
+      const filtered = rt.facets.flatMap((facet) => {
+        if (facet.$type !== "app.bsky.richtext.facet") return [facet];
+
+        const features = facet.features.filter((feature) => {
+          if (!AppBskyRichtextFacet.isMention(feature)) return true;
+          return (
+            typeof feature.did === "string" && feature.did.startsWith("did:")
+          );
+        });
+
+        return features.length > 0 ? [{ ...facet, features }] : [];
+      });
+
+      rt.facets = filtered.length > 0 ? filtered : undefined;
+    }
+
+    const prepared = draft.embed
+      ? await prepareEmbed({
+          agent,
+          draft: draft.embed,
+          domain: window.location.hostname,
+          generate,
+          rkey,
+        })
+      : undefined;
+
+    const record: Record<string, unknown> = {
+      $type: "app.bsky.feed.post",
+      text: rt.text,
+      facets: rt.facets,
+      langs,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (reply) record.reply = reply;
+
+    if (quote) {
+      const quoteEmbed = {
+        $type: "app.bsky.embed.record",
+        record: quote,
+      };
+
+      record.embed = prepared?.embed
+        ? {
+            $type: "app.bsky.embed.recordWithMedia",
+            media: prepared.embed,
+            record: quoteEmbed,
+          }
+        : quoteEmbed;
+    } else if (prepared?.embed) {
+      record.embed = prepared.embed;
+    }
+
+    const postResponse = await agent.com.atproto.repo.createRecord({
+      collection: "app.bsky.feed.post",
+      repo: agent.assertDid,
+      record,
+      rkey,
+    });
+
+    const post = {
+      uri: postResponse.data.uri,
+      cid: postResponse.data.cid,
+    };
+
+    await prepared?.afterPost?.(post);
+
+    return post;
+  }
+
+  async function createThreadgate(post: StrongRef) {
+    if (!agent) return;
+
+    try {
+      await agent.com.atproto.repo.createRecord({
+        collection: "app.bsky.feed.threadgate",
+        repo: agent.assertDid,
+        rkey: new AtUri(post.uri).rkey,
+        record: {
+          $type: "app.bsky.feed.threadgate",
+          post: post.uri,
+          allow: threadgateAllow(threadGate),
+          createdAt: new Date().toISOString(),
+        },
+      });
+    } catch (gateError) {
+      console.error("Failed to create threadgate:", gateError);
+    }
+  }
+
+  async function handlePost() {
+    if (!agent || !hasContent || hasInvalidDraft || isParentMissing) return;
+    if (isParentLoading) return;
+
+    const queue = drafts.filter(
+      (draft) => draft.text.trim().length > 0 || draft.embed !== null,
+    );
+    if (queue.length === 0) return;
 
     setPosting(true);
     setPostError(null);
 
-    try {
-      const rkey = TID.nextStr();
-      const rt = new RichText({ text: postText });
-      await rt.detectFacets(agent);
+    let conversationRoot: StrongRef | undefined = publishedHead?.root;
+    let replyParent: StrongRef | undefined = publishedHead?.head;
+    let gateTarget: StrongRef | undefined = publishedHead?.first;
 
-      if (rt.facets?.length) {
-        const filtered = rt.facets.flatMap((facet) => {
-          if (facet.$type !== "app.bsky.richtext.facet") return [facet];
-
-          const features = facet.features.filter((feature) => {
-            if (!AppBskyRichtextFacet.isMention(feature)) return true;
-            return (
-              typeof feature.did === "string" && feature.did.startsWith("did:")
-            );
-          });
-
-          return features.length > 0 ? [{ ...facet, features }] : [];
-        });
-
-        rt.facets = filtered.length > 0 ? filtered : undefined;
-      }
-
-      let uploadedPollImageBlob = null;
-
-      // Only generate if we actually have poll data AND the user wants a poll
-      if (showPoll && pollData.a && pollData.b) {
-        // A. Generate the Base64 Data URL using the Client-Side Generator
-        const dataUrl = await generate({
-          a: pollData.a,
-          b: pollData.b,
-          c: pollData.c || undefined,
-          d: pollData.d || undefined,
-          expiry: pollData.expiry,
-          multiple: true,
-        });
-
-        if (dataUrl) {
-          // B. Convert DataURL to Blob
-          const blob = await fetch(dataUrl).then((res) => res.blob());
-
-          // C. Upload Blob to Bluesky/ATProto PDS
-          const { data } = await agent.uploadBlob(blob, {
-            encoding: "image/png",
-          });
-
-          uploadedPollImageBlob = data.blob;
-        }
-      }
-
-      const record: Record<string, unknown> = {
-        $type: "app.bsky.feed.post",
-        text: rt.text,
-        facets: rt.facets,
-        createdAt: new Date().toISOString(),
+    if (!publishedHead && isReply && parentPost) {
+      const target = {
+        uri: parentPost.uri,
+        cid: parentPost.cid,
       };
+      replyParent = target;
+      conversationRoot = parentPost.value?.reply?.root ?? target;
+    }
 
-      let externalEmbed = null;
+    let posted = 0;
 
-      // todo get real way of doing this better getting domain
-      const domain = window.location.hostname;
-      if (uploadedPollImageBlob) {
-        externalEmbed = {
-          $type: "app.bsky.embed.external",
-          external: {
-            uri: `https://${domain}/profile/${agent.did}/post/${rkey}`, // Todo: update to your actual poll viewer URL
-            title: "Poll created by " + agent.did,
-            description: "Click to participate in this poll",
-            thumb: uploadedPollImageBlob,
-          },
-        };
+    try {
+      for (const [index, draft] of queue.entries()) {
+        const reply =
+          replyParent && conversationRoot
+            ? { root: conversationRoot, parent: replyParent }
+            : undefined;
+
+        const post = await publishDraft({
+          draft,
+          langs: [language],
+          quote:
+            index === 0 && !publishedHead && isQuote && parentPost
+              ? { uri: parentPost.uri, cid: parentPost.cid }
+              : undefined,
+          reply,
+        });
+
+        conversationRoot ??= post;
+        replyParent = post;
+        gateTarget ??= post;
+        posted += 1;
       }
 
-      // Handle Replies
-      if (composerState.kind === "reply" && parentPost) {
-        record.reply = {
-          root: parentPost.value?.reply?.root ?? {
-            uri: parentPost.uri,
-            cid: parentPost.cid,
-          },
-          parent: {
-            uri: parentPost.uri,
-            cid: parentPost.cid,
-          },
-        };
-      }
-
-      // Handle Quotes + Embeds
-      if (composerState.kind === "quote" && parentPost) {
-        const quoteEmbed = {
-          $type: "app.bsky.embed.record",
-          record: { uri: parentPost.uri, cid: parentPost.cid },
-        };
-
-        if (externalEmbed) {
-          record.embed = {
-            $type: "app.bsky.embed.recordWithMedia",
-            media: externalEmbed,
-            record: quoteEmbed,
-          };
-        } else {
-          record.embed = quoteEmbed;
-        }
-      } else if (externalEmbed) {
-        record.embed = externalEmbed;
-      }
-
-      const postResponse = await agent.com.atproto.repo.createRecord({
-        collection: "app.bsky.feed.post",
-        repo: agent.assertDid,
-        record,
-        rkey: rkey,
-      });
-
-      // Create poll embed record if poll data exists
-      if (showPoll && pollData.a && pollData.b) {
-        const pollRecord = {
-          $type: "app.reddwarf.embed.poll",
-          subject: {
-            $type: "com.atproto.repo.strongRef",
-            uri: `at://${agent.assertDid}/app.bsky.feed.post/${rkey}`,
-            cid: postResponse.data.cid,
-          },
-          a: pollData.a,
-          b: pollData.b,
-          c: pollData.c || undefined,
-          d: pollData.d || undefined,
-          multiple: true,
-          createdAt: new Date().toISOString(),
-        };
-
-        try {
-          await agent.com.atproto.repo.createRecord({
-            collection: "app.reddwarf.embed.poll",
-            repo: agent.assertDid,
-            record: pollRecord,
-            rkey: rkey,
-          });
-        } catch (pollError) {
-          console.error("Failed to create poll embed record:", pollError);
-          // Don't fail the entire post if poll record creation fails
-        }
+      if (gateTarget && threadGate !== "everyone") {
+        await createThreadgate(gateTarget);
       }
 
       setPostSuccess(true);
-      setPostText("");
-
       setTimeout(() => {
-        setPostSuccess(false);
-        setComposerState({ kind: "closed" });
+        onClose();
       }, 1500);
     } catch (e: any) {
+      if (posted > 0 && conversationRoot && replyParent && gateTarget) {
+        const postedIds = new Set(queue.slice(0, posted).map((d) => d.id));
+        const remaining = drafts.filter((draft) => !postedIds.has(draft.id));
+        setPublishedHead({
+          root: conversationRoot,
+          head: replyParent,
+          first: gateTarget,
+        });
+        if (remaining.length > 0) {
+          setDrafts(remaining);
+          setActiveId(remaining[0].id);
+        }
+      }
       setPostError(e?.message || "Failed to post");
     } finally {
       setPosting(false);
     }
   }
 
-  const getPlaceholder = () => {
-    switch (composerState.kind) {
-      case "reply":
-        return "Post your reply";
-      case "quote":
-        return "Add a comment...";
-      case "root":
-      default:
-        return "What's happening?!";
-    }
+  const getPlaceholder = (index: number) => {
+    if (index > 0) return "Add another post";
+    if (isReply) return "Post your reply";
+    if (isQuote) return "Add a comment...";
+    return "What's happening?!";
   };
 
-  const charsLeft =
-    MAX_POST_GRAPHEMES - new RichText({ text: postText }).graphemeLength;
-  // Disable if empty text OR if poll is active but only 1 option is filled
-  const isPollInvalid = showPoll && (!pollData.a || !pollData.b);
   const isPostButtonDisabled =
     posting ||
-    !postText.trim() ||
+    !hasContent ||
     isParentLoading ||
-    charsLeft < 0 ||
-    isPollInvalid;
+    isParentMissing ||
+    hasInvalidDraft;
+
+  const isPollOpen = activeDraft.embed?.kind === "poll";
+
+  const toolButton = (active = false) =>
+    `flex h-9 w-9 items-center justify-center rounded-full transition-colors disabled:opacity-50 ${
+      active
+        ? "bg-gray-200 text-gray-900 dark:bg-gray-800 dark:text-gray-100"
+        : "text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+    }`;
 
   return (
     <>
-      <Dialog.Root
-        open={composerState.kind !== "closed"}
+      <ModalSheet
+        open
         onOpenChange={(open) => {
-          if (!open) setComposerState({ kind: "closed" });
+          if (!open) requestClose();
         }}
-      >
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed disablegutter inset-0 z-50 bg-black/40 dark:bg-black/50 data-[state=open]:animate-fadeIn" />
-
-          <Dialog.Content className="fixed gutter overflow-y-scroll inset-0 z-50 flex items-start justify-center pt-10 sm:pt-20 pb-[50dvh] sm:pb-[50dvh]">
-            <div className="bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-xl w-full max-w-xl relative mx-4">
-              {/* HEADER */}
-              <div className="flex flex-row justify-between p-2 items-center">
-                <Dialog.Close asChild>
-                  <button
-                    className="h-8 w-8 flex items-center justify-center rounded-full text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-                    disabled={posting}
-                    aria-label="Close"
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <line x1="18" y1="6" x2="6" y2="18"></line>
-                      <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                  </button>
-                </Dialog.Close>
-
-                <div className="flex-1" />
-                <div className="flex items-center gap-4">
-                  <span
-                    className={`text-sm ${charsLeft < 0 ? "text-red-500" : "text-gray-500"}`}
-                  >
-                    {charsLeft}
-                  </span>
-                  <button
-                    className="bg-gray-600 hover:bg-gray-700 text-white font-medium text-sm py-1.5 px-5 rounded-full disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95"
-                    onClick={handlePost}
-                    disabled={isPostButtonDisabled}
-                  >
-                    {posting ? "Posting..." : "Post"}
-                  </button>
-                </div>
+        title={"Compose"}
+        dismissible={false}
+        fullHeight
+        topAligned
+        size={"md"}
+        header={
+          <div className="flex items-center justify-between px-4 py-2">
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={requestClose}
+              disabled={posting}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-800"
+            >
+              <IconMdiClose className="h-5 w-5" />
+            </button>
+            <div className="flex items-center gap-3">
+              <span
+                className={`text-sm tabular-nums ${
+                  activeCharsLeft < 0
+                    ? "text-red-500"
+                    : "text-gray-500 dark:text-gray-400"
+                }`}
+              >
+                {activeCharsLeft}
+              </span>
+              <Button
+                variant="primary"
+                size="sm"
+                className="px-5"
+                onClick={handlePost}
+                disabled={isPostButtonDisabled}
+              >
+                {posting ? "Posting..." : "Post"}
+              </Button>
+            </div>
+          </div>
+        }
+        footer={
+          postSuccess ? undefined : (
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label={isPollOpen ? "Remove poll" : "Add poll"}
+                  title={isPollOpen ? "Remove poll" : "Add poll"}
+                  onClick={() =>
+                    updateDraft(activeDraft.id, {
+                      embed: isPollOpen
+                        ? null
+                        : { kind: "poll", poll: emptyPollDraft() },
+                    })
+                  }
+                  disabled={posting}
+                  className={toolButton(isPollOpen)}
+                >
+                  <IconMdiPoll className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Add post to thread"
+                  title="Add post"
+                  onClick={addDraft}
+                  disabled={posting}
+                  className={toolButton()}
+                >
+                  <IconMdiPlus className="h-5 w-5" />
+                </button>
               </div>
-
-              {/* BODY */}
-              {postSuccess ? (
-                <div className="flex flex-col items-center justify-center py-16 animate-in fade-in zoom-in duration-300">
-                  <span className="text-gray-500 text-6xl mb-4">✓</span>
-                  <span className="text-xl font-bold text-black dark:text-white">
-                    Posted!
-                  </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label="Post language"
+                  title={`Post language: ${
+                    POST_LANGUAGES.find((entry) => entry.code === language)
+                      ?.name ?? language
+                  }`}
+                  onClick={() => setLanguageSheetOpen(true)}
+                  disabled={posting}
+                  className={toolButton()}
+                >
+                  <IconMdiTranslate className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Who can reply"
+                  title={`Who can reply: ${
+                    THREADGATE_OPTIONS.find(
+                      (entry) => entry.value === threadGate,
+                    )?.label
+                  }`}
+                  onClick={() => setThreadgateSheetOpen(true)}
+                  disabled={posting}
+                  className={toolButton(threadGate !== "everyone")}
+                >
+                  <IconMdiShieldOutline className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+          )
+        }
+        footerClassName="border-t border-gray-200 px-4 py-2 dark:border-gray-800"
+      >
+        {postSuccess ? (
+          <div className="flex flex-col items-center justify-center py-16">
+            <span className="mb-4 text-6xl text-gray-500">✓</span>
+            <span className="text-xl font-bold text-gray-900 dark:text-gray-100">
+              Posted!
+            </span>
+          </div>
+        ) : (
+          <div className="pb-2">
+            {isReply &&
+              (isParentLoading ? (
+                <div className="animate-pulse px-4 pb-2 text-sm text-gray-500">
+                  Loading parent post...
                 </div>
-              ) : (
-                <div className="px-4 pb-4">
-                  {/* REPLY CONTEXT */}
-                  {composerState.kind === "reply" && (
-                    <div className="mb-1 -mx-4">
-                      {isParentLoading ? (
-                        <div className="text-sm text-gray-500 animate-pulse px-4">
-                          Loading parent post...
-                        </div>
-                      ) : parentUri ? (
-                        <UniversalPostRendererATURILoader
-                          atUri={parentUri}
-                          bottomReplyLine
-                          bottomBorder={false}
-                        />
-                      ) : null}
-                    </div>
-                  )}
+              ) : parentUri ? (
+                <UniversalPostRendererATURILoader
+                  atUri={parentUri}
+                  bottomReplyLine
+                  bottomBorder={false}
+                  nopics
+                  readOnly
+                />
+              ) : null)}
 
-                  <div className="flex w-full gap-3 flex-col">
-                    <div className="flex flex-col gap-1">
-                      <ProfileThing agent={agent} large />
-                      <div className="flex pl-[50px]">
-                        <AutoGrowTextarea
-                          className="w-full text-lg bg-transparent focus:outline-none resize-none placeholder:text-gray-500 text-black dark:text-white pb-2"
-                          rows={5}
-                          placeholder={getPlaceholder()}
-                          value={postText}
-                          onChange={(e) => setPostText(e.target.value)}
+            {drafts.map((draft, index) => {
+              const showTopStub = index > 0 || isReply;
+              const isLast = index === drafts.length - 1;
+              const draftPoll =
+                draft.embed?.kind === "poll" ? draft.embed.poll : null;
+
+              return (
+                <div
+                  key={draft.id}
+                  className="grid gap-x-3 px-4"
+                  style={{
+                    gridTemplateColumns: `${GUTTER_COLUMN} minmax(0,1fr)`,
+                  }}
+                  onFocusCapture={() => setActiveId(draft.id)}
+                  onClick={() => setActiveId(draft.id)}
+                >
+                  <div className="flex flex-col items-center">
+                    {showTopStub && (
+                      <div className="h-4 w-[2px] bg-gray-500/50 dark:bg-gray-400/50" />
+                    )}
+                    {avatarUrl ? (
+                      <img
+                        src={avatarUrl}
+                        alt=""
+                        className="h-[42px] w-[42px] rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="h-[42px] w-[42px] rounded-full bg-gray-300 dark:bg-gray-700" />
+                    )}
+                    {!isLast && (
+                      <div className="w-[2px] flex-1 bg-gray-500/50 dark:bg-gray-400/50" />
+                    )}
+                  </div>
+
+                  <div
+                    className={`min-w-0 ${showTopStub ? "pt-4" : ""} ${
+                      index > 0 ? "pb-2" : ""
+                    }`}
+                  >
+                    <div className="flex items-start gap-2">
+                      <AutoGrowTextarea
+                        className="min-w-0 flex-1 resize-none bg-transparent pb-2 text-lg leading-7 text-gray-900 placeholder:text-gray-500 focus:outline-none dark:text-gray-100"
+                        rows={3}
+                        placeholder={getPlaceholder(index)}
+                        value={draft.text}
+                        onChange={(e) =>
+                          updateDraft(draft.id, { text: e.target.value })
+                        }
+                        disabled={posting}
+                        autoFocus={draft.id === activeId}
+                      />
+                      {drafts.length > 1 && (
+                        <button
+                          type="button"
+                          aria-label="Remove post"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeDraft(draft.id);
+                          }}
                           disabled={posting}
-                          autoFocus
-                        />
-                      </div>
+                          className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-800"
+                        >
+                          <IconMdiClose className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
 
-                    {/* QUOTE CONTEXT */}
-                    {composerState.kind === "quote" && (
-                      <div className="ml-[52px] mb-4 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+                    {index === 0 && isQuote && (
+                      <div className="mb-2 overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
                         {isParentLoading ? (
-                          <div className="p-4 text-sm text-gray-500 animate-pulse">
+                          <div className="animate-pulse p-4 text-sm text-gray-500">
                             Loading parent post...
                           </div>
                         ) : parentUri ? (
                           <UniversalPostRendererATURILoader
                             atUri={parentUri}
                             isQuote
+                            readOnly
                           />
                         ) : null}
                       </div>
                     )}
 
-                    {/* POLL FORM */}
-                    <div className="pl-[52px] transition-all duration-300 ease-in-out">
-                      {showPoll && (
-                        <PollCreator
-                          data={pollData}
-                          onChange={setPollData}
+                    {draftPoll && (
+                      <div className="mb-2">
+                        <PollDraftEditor
+                          value={draftPoll}
+                          onChange={(poll) =>
+                            updateDraft(draft.id, {
+                              embed: { kind: "poll", poll },
+                            })
+                          }
+                          onRemove={() =>
+                            updateDraft(draft.id, { embed: null })
+                          }
                           disabled={posting}
                         />
-                      )}
-                    </div>
-
-                    {/* TOOLS BAR (Switch) */}
-                    <div className="pl-[52px] pt-2 flex items-center justify-between border-t border-gray-100 dark:border-gray-800 mt-2">
-                      <div className="flex items-center gap-2">
-                        <div className="text-gray-500 dark:text-gray-400">
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="20"
-                            height="20"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <rect width="18" height="18" x="3" y="3" rx="2" />
-                            <path d="M8 17h8" />
-                            <path d="M8 12h8" />
-                            <path d="M8 7h4" />
-                          </svg>
-                        </div>
-                        <span className="text-sm font-medium text-gray-500 dark:text-gray-400 select-none">
-                          Create a Poll
-                        </span>
                       </div>
-                      <Switch.Root
-                        checked={showPoll}
-                        onCheckedChange={setShowPoll}
-                        disabled={posting}
-                        className="m3switch root"
-                      >
-                        <Switch.Thumb className="m3switch thumb" />
-                      </Switch.Root>
-                    </div>
+                    )}
                   </div>
-
-                  {postError && (
-                    <div className="text-red-500 bg-red-50 dark:bg-red-900/10 p-2 rounded-lg text-sm mt-4 text-center">
-                      {postError}
-                    </div>
-                  )}
                 </div>
-              )}
-            </div>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
+              );
+            })}
+
+            {postError && (
+              <div className="px-4 pt-3">
+                <div className="rounded-lg bg-red-50 p-2 text-center text-sm text-red-500 dark:bg-red-900/10">
+                  {postError}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </ModalSheet>
+
+      <ModalSheet
+        open={languageSheetOpen}
+        onOpenChange={setLanguageSheetOpen}
+        title={"Post language"}
+        size={"sm"}
+      >
+        {POST_LANGUAGES.map((entry) => (
+          <ActionSheetItem
+            key={entry.code}
+            icon={
+              entry.code === language ? (
+                <IconMdiCheck className="h-5 w-5" />
+              ) : undefined
+            }
+            label={entry.name}
+            onSelect={() => setLanguage(entry.code)}
+          />
+        ))}
+      </ModalSheet>
+
+      <ModalSheet
+        open={threadgateSheetOpen}
+        onOpenChange={setThreadgateSheetOpen}
+        title={"Who can reply"}
+        size={"sm"}
+      >
+        {THREADGATE_OPTIONS.map((entry) => (
+          <ActionSheetItem
+            key={entry.value}
+            icon={
+              entry.value === threadGate ? (
+                <IconMdiCheck className="h-5 w-5" />
+              ) : undefined
+            }
+            label={entry.label}
+            description={entry.description}
+            onSelect={() => setThreadGate(entry.value)}
+          />
+        ))}
+      </ModalSheet>
+
+      <ModalSheet
+        open={confirmDiscardOpen}
+        onOpenChange={setConfirmDiscardOpen}
+        title={"Discard post?"}
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button onClick={() => setConfirmDiscardOpen(false)}>Cancel</Button>
+            <Button variant="primary" onClick={onClose}>
+              Discard
+            </Button>
+          </div>
+        }
+      >
+        <p className="px-6 pb-2 text-sm text-gray-600 dark:text-gray-400">
+          This draft will be lost.
+        </p>
+      </ModalSheet>
+
       {generatorElement}
     </>
-  );
-}
-
-/**
- * Poll Creation Form
- * Follows Material Design 3 spacing and filled input styles
- */
-function PollCreator({
-  data,
-  onChange,
-  disabled,
-}: {
-  data: any;
-  onChange: any;
-  disabled: boolean;
-}) {
-  const handleChange = (field: string, val: string) => {
-    onChange((prev: any) => ({ ...prev, [field]: val }));
-  };
-
-  // const handleDuration = (val: string) => {
-  //   const hours = parseInt(val, 10);
-  //   onChange((prev: any) => ({
-  //     ...prev,
-  //     duration: val,
-  //     expiry: addHours(new Date(), hours),
-  //   }));
-  // };
-
-  return (
-    <div className="mt-2 p-4 bg-gray-100 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-800 space-y-3">
-      {/* Option A */}
-      <div className="relative group">
-        <input
-          type="text"
-          placeholder="Option 1"
-          className="block w-full px-3 pt-5 pb-2 text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 border-b-2 border-gray-300 dark:border-gray-600 rounded-t-lg focus:border-gray-600 dark:focus:border-gray-400 focus:outline-none peer placeholder-transparent"
-          value={data.a}
-          onChange={(e) => handleChange("a", e.target.value)}
-          disabled={disabled}
-        />
-        <label className="absolute text-xs text-gray-500 dark:text-gray-400 duration-300 transform -translate-y-3 scale-75 top-4 z-10 origin-[0] left-3 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-3">
-          Option 1 (Required)
-        </label>
-      </div>
-
-      {/* Option B */}
-      <div className="relative group">
-        <input
-          type="text"
-          placeholder="Option 2"
-          className="block w-full px-3 pt-5 pb-2 text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 border-b-2 border-gray-300 dark:border-gray-600 rounded-t-lg focus:border-gray-600 dark:focus:border-gray-400 focus:outline-none peer placeholder-transparent"
-          value={data.b}
-          onChange={(e) => handleChange("b", e.target.value)}
-          disabled={disabled}
-        />
-        <label className="absolute text-xs text-gray-500 dark:text-gray-400 duration-300 transform -translate-y-3 scale-75 top-4 z-10 origin-[0] left-3 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-3">
-          Option 2 (Required)
-        </label>
-      </div>
-
-      {/* Option C */}
-      <div className="relative group">
-        <input
-          type="text"
-          placeholder="Option 3"
-          className="block w-full px-3 pt-5 pb-2 text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 border-b-2 border-gray-300 dark:border-gray-600 rounded-t-lg focus:border-gray-600 dark:focus:border-gray-400 focus:outline-none peer placeholder-transparent"
-          value={data.c}
-          onChange={(e) => handleChange("c", e.target.value)}
-          disabled={disabled}
-        />
-        <label className="absolute text-xs text-gray-500 dark:text-gray-400 duration-300 transform -translate-y-3 scale-75 top-4 z-10 origin-[0] left-3 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-3">
-          Option 3 (Optional)
-        </label>
-      </div>
-
-      {/* Option D */}
-      <div className="relative group">
-        <input
-          type="text"
-          placeholder="Option 4"
-          className="block w-full px-3 pt-5 pb-2 text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 border-b-2 border-gray-300 dark:border-gray-600 rounded-t-lg focus:border-gray-600 dark:focus:border-gray-400 focus:outline-none peer placeholder-transparent"
-          value={data.d}
-          onChange={(e) => handleChange("d", e.target.value)}
-          disabled={disabled}
-        />
-        <label className="absolute text-xs text-gray-500 dark:text-gray-400 duration-300 transform -translate-y-3 scale-75 top-4 z-10 origin-[0] left-3 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-3">
-          Option 4 (Optional)
-        </label>
-      </div>
-
-      {/* <div className="flex flex-col gap-1 pt-2">
-        <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider pl-1">
-          Poll Duration
-        </label>
-        <div className="relative">
-          <select
-            value={data.duration}
-            onChange={(e) => handleDuration(e.target.value)}
-            disabled={disabled}
-            className="appearance-none block w-full px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-200"
-          >
-            <option value="1">1 Hour</option>
-            <option value="6">6 Hours</option>
-            <option value="12">12 Hours</option>
-            <option value="24">1 Day</option>
-            <option value="72">3 Days</option>
-            <option value="168">7 Days</option>
-          </select>
-          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-500">
-            <svg className="h-4 w-4 fill-current" viewBox="0 0 20 20">
-              <path
-                d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                clipRule="evenodd"
-                fillRule="evenodd"
-              ></path>
-            </svg>
-          </div>
-        </div>
-      </div> */}
-    </div>
   );
 }
 

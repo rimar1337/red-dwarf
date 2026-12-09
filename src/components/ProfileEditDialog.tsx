@@ -99,6 +99,7 @@ export function ProfileEditDialog({
       onOpenChange={(next) => (next ? onOpenChange(true) : close())}
       title="Edit Profile"
       size="md"
+      topAligned
       footer={
         <div className="flex gap-2">
           <Button className="flex-1" onClick={close} disabled={saving}>
@@ -710,6 +711,7 @@ function LinkEditSheet({
       open
       onOpenChange={onOpenChange}
       title={existing ? "Edit link" : "Add link"}
+      topAligned
       footer={
         <div className="flex gap-2">
           {existing ? (

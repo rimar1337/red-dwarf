@@ -16,9 +16,19 @@ type ActionSheetProps = {
   title: string;
   /** Keep the accessible name but skip the visible title row. */
   hideTitle?: boolean;
+  /** Pinned row above the scroll body. Replaces the title row. */
+  header?: React.ReactNode;
+  /** When false, drag-to-dismiss is disabled; Escape, outside click, and onOpenChange still fire. */
+  dismissible?: boolean;
   children: React.ReactNode;
   /** Action row for the dialog variant. */
   footer?: React.ReactNode;
+  /** Replaces the default footer padding, e.g. for a bordered toolbar. */
+  footerClassName?: string;
+  /** Full viewport height on mobile, at least 400px on desktop; lifts above the virtual keyboard. For the composer. */
+  fullHeight?: boolean;
+  /** Desktop only: align to the top with 64px top/bottom margins instead of centering. Mobile unchanged. */
+  topAligned?: boolean;
   /** Desktop max width of the dialog. Ignored by the action sheet variant. */
   size?: keyof typeof MODAL_WIDTH;
 };
@@ -59,15 +69,17 @@ function useIsDesktop() {
 }
 
 const BASE_PANEL =
-  "rd-sheet-panel fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl outline-none dark:bg-gray-900";
+  "rd-sheet-panel fixed inset-x-0 bottom-0 z-50 flex flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl outline-none dark:bg-gray-900";
 const MODAL_PANEL = "sm:inset-0 sm:m-auto sm:h-fit sm:w-full sm:rounded-[28px]";
+const TOP_ALIGNED_MODAL_PANEL =
+  "sm:inset-x-0 sm:top-16 sm:bottom-auto sm:mx-auto sm:h-fit sm:w-full sm:rounded-[28px]";
 const MODAL_WIDTH = {
   sm: "sm:max-w-[420px]",
   md: "sm:max-w-[600px]",
   lg: "sm:max-w-[760px]",
 } as const;
 
-function useSheetDrag(open: boolean, close: () => void) {
+function useSheetDrag(open: boolean, close: () => void, enabled: boolean) {
   const [dragY, setDragY] = React.useState(0);
   const [dragging, setDragging] = React.useState(false);
   const startY = React.useRef<number | null>(null);
@@ -85,6 +97,7 @@ function useSheetDrag(open: boolean, close: () => void) {
   }, [open]);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!enabled) return;
     if (
       typeof window === "undefined" ||
       window.matchMedia("(min-width: 640px)").matches
@@ -145,6 +158,39 @@ function useSheetDrag(open: boolean, close: () => void) {
   };
 }
 
+function readKeyboardInset(): { bottom: number; maxHeight: number } | null {
+  if (typeof window === "undefined" || !window.visualViewport) return null;
+  const vv = window.visualViewport;
+  const bottom = window.innerHeight - vv.height - vv.offsetTop;
+  if (bottom <= 80) return null;
+  return { bottom, maxHeight: vv.height };
+}
+
+function useKeyboardInset(enabled: boolean) {
+  const [inset, setInset] = React.useState(() =>
+    enabled ? readKeyboardInset() : null,
+  );
+
+  React.useEffect(() => {
+    if (!enabled) return;
+    const vv = window.visualViewport;
+    if (!vv) return;
+
+    const update = () => setInset(readKeyboardInset());
+    const frame = window.requestAnimationFrame(update);
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, [enabled]);
+
+  return inset;
+}
+
 function BottomSheet({
   open,
   onOpenChange,
@@ -155,9 +201,16 @@ function BottomSheet({
   size = "sm",
   modal = false,
   hideTitle = false,
+  header,
+  footerClassName,
+  fullHeight = false,
+  topAligned = false,
+  dismissible = true,
 }: ActionSheetProps & { modal?: boolean }) {
   const close = React.useCallback(() => onOpenChange(false), [onOpenChange]);
-  const drag = useSheetDrag(open, close);
+  const drag = useSheetDrag(open, close, dismissible);
+  const keyboardInset = useKeyboardInset(fullHeight && open);
+  const heightClass = `${fullHeight ? "h-dvh max-h-dvh" : "max-h-[85dvh]"}${fullHeight ? " sm:min-h-[400px]" : ""}${topAligned ? " sm:max-h-[calc(100dvh_-_128px)]" : ""}`;
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -170,22 +223,34 @@ function BottomSheet({
         <Dialog.Content
           aria-label={title}
           aria-describedby={undefined}
-          className={`${BASE_PANEL} ${modal ? `rd-sheet-modal ${MODAL_PANEL} ${MODAL_WIDTH[size]}` : ""}`}
-          style={drag.style}
+          className={`${BASE_PANEL} ${heightClass} ${modal ? `rd-sheet-modal ${topAligned ? TOP_ALIGNED_MODAL_PANEL : MODAL_PANEL} ${MODAL_WIDTH[size]}` : ""}`}
+          style={{
+            ...drag.style,
+            ...(keyboardInset
+              ? {
+                  bottom: keyboardInset.bottom,
+                  maxHeight: keyboardInset.maxHeight,
+                }
+              : {}),
+          }}
           onPointerDownOutside={(e) => e.preventDefault()}
           onInteractOutside={(e) => e.preventDefault()}
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <div
-            className={`flex shrink-0 touch-none justify-center pt-5 pb-1 ${modal ? "sm:hidden" : ""}`}
-            aria-hidden="true"
-            {...drag.handleProps}
-          >
-            <div className="rd-sheet-handle h-1 w-8 rounded-full" />
-          </div>
+          {dismissible ? (
+            <div
+              className={`flex shrink-0 touch-none justify-center pt-5 pb-1 ${modal ? "sm:hidden" : ""}`}
+              aria-hidden="true"
+              {...drag.handleProps}
+            >
+              <div className="rd-sheet-handle h-1 w-8 rounded-full" />
+            </div>
+          ) : null}
 
-          {hideTitle ? null : (
+          {header ? (
+            <div className="shrink-0">{header}</div>
+          ) : hideTitle ? null : (
             <div className="flex min-h-[60px] shrink-0 items-center px-6 py-3">
               <div className="text-[22px] leading-7 text-gray-900 dark:text-gray-100">
                 {title}
@@ -197,7 +262,7 @@ function BottomSheet({
 
           {footer ? (
             <div
-              className="shrink-0 px-6 py-4"
+              className={`shrink-0 ${footerClassName ?? "px-6 py-4"}`}
               style={{
                 paddingBottom: "max(1rem, env(safe-area-inset-bottom, 1rem))",
               }}
@@ -259,11 +324,11 @@ function SheetBody({
   children: React.ReactNode;
 }) {
   return (
-    <ActionSheetCloseContext.Provider value={{ close }}>
+    <ActionSheetCloseContext value={{ close }}>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-7 sm:pb-0">
         {children}
       </div>
-    </ActionSheetCloseContext.Provider>
+    </ActionSheetCloseContext>
   );
 }
 
@@ -278,7 +343,7 @@ export function ActionSheetItem({
   icon?: React.ReactNode;
   onSelect?: () => void;
 }) {
-  const { close } = React.useContext(ActionSheetCloseContext);
+  const { close } = React.use(ActionSheetCloseContext);
   return (
     <button
       type="button"

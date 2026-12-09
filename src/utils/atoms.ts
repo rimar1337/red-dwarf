@@ -111,7 +111,7 @@ export const hueAtom = atomWithStorage<number>("hue", defaulthue);
 
 export const isAtTopAtom = atom<boolean>(true);
 
-type ComposerState =
+export type ComposerState =
   | { kind: "closed" }
   | { kind: "root" }
   | { kind: "reply"; parent: string }
