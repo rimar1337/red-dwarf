@@ -123,51 +123,75 @@ function useDebouncedValue<T>(value: T, delay: number): T {
   return debounced;
 }
 
+type MiniDoc = {
+  did: string;
+  handle: string;
+  pds: string;
+  signing_key: string;
+};
+
+type FastIdentity = { did: string; handle: string } & Partial<MiniDoc>;
+
 export function constructFastAVIdentityQuery(
   didorhandle?: string,
   slingshoturl?: string,
   queryClient?: QueryClient,
   enabled?: boolean,
+  appViewEnabled?: boolean,
 ) {
   return queryOptions({
     queryKey: ["fastAVidentity", didorhandle],
-    queryFn: async () => {
+    queryFn: async (): Promise<FastIdentity | undefined> => {
+      const handle = didorhandle?.replace(/^@/, "").toLowerCase();
+
+      if (queryClient && didorhandle) {
+        const cachedIdentity = queryClient.getQueryData<MiniDoc>([
+          "identity+1",
+          didorhandle,
+        ]);
+        if (cachedIdentity) return cachedIdentity;
+
+        // The feed resolves identities by DID, so a handle lookup can still
+        // hit the cache by matching the mini doc's handle.
+        if (handle && !didorhandle.startsWith("did:")) {
+          const identities = queryClient.getQueriesData<MiniDoc>({
+            queryKey: ["identity+1"],
+          });
+          const identityByHandle = identities.find(
+            ([, data]) => data?.handle?.toLowerCase() === handle,
+          )?.[1];
+          if (identityByHandle) return identityByHandle;
+        }
+
+        const postEntries = appViewEnabled
+          ? queryClient.getQueriesData<SingularAVPostResult | undefined>(
+              didorhandle.startsWith("did:")
+                ? { queryKey: ["savpq", didorhandle] }
+                : { queryKey: ["savpq"] },
+            )
+          : [];
+        const post = postEntries
+          .map(([, data]) => data)
+          .find((data) => {
+            if (!data?.author) return false;
+            if (didorhandle.startsWith("did:")) return true;
+            return data.author.handle?.toLowerCase() === handle;
+          });
+        if (post) {
+          return { did: post.author.did, handle: post.author.handle };
+        }
+      }
+
+      if (!didorhandle) return undefined;
+
+      const res = await fetch(
+        `https://${slingshoturl}/xrpc/com.bad-example.identity.resolveMiniDoc?identifier=${encodeURIComponent(didorhandle)}`,
+      );
+      if (!res.ok) throw new Error("Failed to resolve identity");
       try {
-        console.log("whathuh trying", ["savpq", didorhandle]);
-        if (!queryClient) throw "whatever";
-        const datas = queryClient.getQueriesData<
-          SingularAVPostResult | undefined
-        >({
-          queryKey: ["savpq", didorhandle],
-        });
-        console.log("whathuh checking", datas);
-        const data = datas[0][1];
-        if (!data) {
-          throw "whatever";
-        }
-        //const parsedaturi = new ATPAPI.AtUri(data.uri)
-        console.log("whathuh success");
-        return {
-          did: data.author.did,
-          handle: data.author.handle,
-        };
-      } catch {
-        console.log("whathuh failure");
-        if (!didorhandle) return undefined as undefined;
-        const res = await fetch(
-          `https://${slingshoturl}/xrpc/com.bad-example.identity.resolveMiniDoc?identifier=${encodeURIComponent(didorhandle)}`,
-        );
-        if (!res.ok) throw new Error("Failed to fetch post");
-        try {
-          return (await res.json()) as {
-            did: string;
-            handle: string;
-            pds: string;
-            signing_key: string;
-          };
-        } catch (_e) {
-          return undefined;
-        }
+        return (await res.json()) as MiniDoc;
+      } catch (_e) {
+        return undefined;
       }
     },
     enabled,
@@ -181,6 +205,7 @@ export function useQueryFastAVIdentity(
   slingshoturl?: string,
   queryClient?: QueryClient,
   enabled: boolean = true,
+  appViewEnabled?: boolean,
 ) {
   return useQuery(
     constructFastAVIdentityQuery(
@@ -188,6 +213,7 @@ export function useQueryFastAVIdentity(
       slingshoturl,
       queryClient,
       enabled,
+      appViewEnabled,
     ),
   );
 }

@@ -208,6 +208,7 @@ export function ProfilePostComponent({
   // }, [atUri]);
 
   const [slingshoturl] = useAtom(slingshotURLAtom);
+  const [isAppviewEnabled] = useAtom(enableAppViewAtom);
 
   const needsIdentity = !did.startsWith("did:");
   const {
@@ -219,6 +220,7 @@ export function ProfilePostComponent({
     slingshoturl,
     queryClient,
     needsIdentity && showMainPostRoute,
+    isAppviewEnabled,
   );
 
   const resolvedDid = did.startsWith("did:") ? did : identity?.did;
@@ -412,7 +414,7 @@ export function ProfilePostComponent({
 
   const mainPostRef = React.useRef<HTMLDivElement>(null);
   //const hasPerformedInitialLayout = React.useRef(false);
-  const hasScrolled = React.useRef(false)
+  const hasScrolled = React.useRef(false);
 
   //const [layoutReady, setLayoutReady] = React.useState(false);
 
@@ -438,14 +440,17 @@ export function ProfilePostComponent({
   //     // setLayoutReady(true);
   //   }
   // }, [parents, showMainPostRoute]);
-  
+
   useLayoutEffect(() => {
     // console.log("USELAYOUTEFFECT: ", hasScrolled.current ? "true" : "false")
     if (!hasScrolled.current) {
-      if (parents.length > 0 && !parentsLoading || noParents) {
+      if ((parents.length > 0 && !parentsLoading) || noParents) {
         // console.log("SETTING TRUE!! parents.length > 0 && !parentsLoading || noParents")
-        hasScrolled.current = true
-        mainPostRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' })
+        hasScrolled.current = true;
+        mainPostRef.current?.scrollIntoView({
+          behavior: "instant",
+          block: "start",
+        });
       }
       // console.log("SCROLLINTOVIEW")
       // const id1 = requestAnimationFrame(() => {
@@ -463,9 +468,8 @@ export function ProfilePostComponent({
       //   }
       // }
     }
-  }, [parents])
+  }, [parents]);
 
-  const [isAppviewEnabled] = useAtom(enableAppViewAtom);
   const loadablePrefs = useAtomValue(loadable(enableAppViewAtom));
   React.useEffect(() => {
     console.log("why is this fucked isAppviewEnabled?:", isAppviewEnabled);
@@ -496,7 +500,7 @@ export function ProfilePostComponent({
     if (!mainPost.value?.reply?.parent?.uri) {
       // console.log("!mainPost?.value?.reply?.parent?.uri")
       setParents([]);
-      setNoParents(true)
+      setNoParents(true);
       return;
     }
 
@@ -505,8 +509,7 @@ export function ProfilePostComponent({
       setParentsLoading(true);
       // console.log("setParentsLoading(true);")
       const parentChain: (
-        | { uri: string; cid: string; value: any }
-        | undefined
+        { uri: string; cid: string; value: any } | undefined
       )[] = [];
       let currentParentUri = mainPost?.value.reply?.parent.uri;
       const MAX_PARENTS = 25;
