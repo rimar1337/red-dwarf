@@ -55,7 +55,7 @@ export function ProfileLinks({ links }: { links: unknown }) {
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm transition-colors ${
               provider
                 ? "bg-[#258000] text-white hover:bg-[#1E6A00]"
-                : "bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+                : "bg-gray-200 text-gray-800 hover:bg-gray-300 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
             }`}
           >
             <LinkIcon url={link.url} />
