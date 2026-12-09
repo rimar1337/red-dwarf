@@ -25,6 +25,7 @@ import { useAuth } from "~/providers/UnifiedAuthProvider";
 
 import {
   appviewUrlAtom,
+  constellationFallbackURLs,
   constellationURLAtom,
   defaultslingshotURL,
   lycanURLAtom,
@@ -342,6 +343,47 @@ export function useQueryProfile(
 //   method: "/links/all",
 //   target: string
 // ): QueryOptions<linksAllResponse, Error>;
+const CONSTELLATION_FETCH_TIMEOUT_MS = 3000;
+
+function normalizeConstellationHost(value: string): string {
+  return value
+    .trim()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/+$/, "");
+}
+
+// Configured instance first, then the known fallbacks, deduped.
+function constellationHosts(configured: string): string[] {
+  const hosts = [
+    normalizeConstellationHost(configured),
+    ...constellationFallbackURLs.map(normalizeConstellationHost),
+  ];
+  return [...new Set(hosts.filter(Boolean))];
+}
+
+// Fall through to the next instance only on transport failure or 5xx/429;
+// a 4xx is a client error every instance would return identically.
+async function fetchConstellation(
+  configured: string,
+  path: string,
+): Promise<Response> {
+  let lastError: unknown;
+  for (const host of constellationHosts(configured)) {
+    try {
+      const res = await fetch(`https://${host}${path}`, {
+        signal: AbortSignal.timeout(CONSTELLATION_FETCH_TIMEOUT_MS),
+      });
+      if (res.ok || (res.status < 500 && res.status !== 429)) return res;
+      lastError = new Error(`Constellation ${host} responded ${res.status}`);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("Constellation request failed");
+}
+
 export function constructConstellationQuery(query?: {
   constellation: string;
   method:
@@ -387,8 +429,9 @@ export function constructConstellationQuery(query?: {
       const path = query?.path;
       const cursor = query.cursor;
       const dids = query?.dids;
-      const res = await fetch(
-        `https://${query.constellation}${method}?target=${encodeURIComponent(target)}${collection ? `&collection=${encodeURIComponent(collection)}` : ""}${path ? `&path=${encodeURIComponent(path)}` : ""}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}${dids ? dids.map((did) => `&did=${encodeURIComponent(did)}`).join("") : ""}`,
+      const res = await fetchConstellation(
+        query.constellation,
+        `${method}?target=${encodeURIComponent(target)}${collection ? `&collection=${encodeURIComponent(collection)}` : ""}${path ? `&path=${encodeURIComponent(path)}` : ""}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}${dids ? dids.map((did) => `&did=${encodeURIComponent(did)}`).join("") : ""}`,
       );
       if (!res.ok) throw new Error("Failed to fetch post");
       try {
@@ -968,8 +1011,9 @@ export function yknowIReallyHateThisButWhateverGuardedConstructConstellationInfi
       const path = query.path;
       const cursor = pageParam;
 
-      const res = await fetch(
-        `https://${query.constellation}${method}?target=${encodeURIComponent(target)}${
+      const res = await fetchConstellation(
+        query.constellation,
+        `${method}?target=${encodeURIComponent(target)}${
           collection ? `&collection=${encodeURIComponent(collection)}` : ""
         }${path ? `&path=${encodeURIComponent(path)}` : ""}${
           cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""

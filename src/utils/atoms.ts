@@ -5,6 +5,10 @@ import { useEffect } from "react";
 import { HOST_DEFAULT_HUE } from "~/../policy";
 import { type ProfilePostsFilter } from "~/routes/profile.$did";
 
+import { runStorageMigrations } from "./storageMigrations";
+
+runStorageMigrations();
+
 export const store = createStore();
 
 export const quickAuthAtom = atomWithStorage<string | null>("quickAuth", null);
@@ -71,7 +75,14 @@ export const profileChipsAtom = atom<Record<string, ProfilePostsFilter | null>>(
   {},
 );
 
-export const defaultconstellationURL = "constellation.microcosm.blue";
+export const defaultconstellationURL = "horizon.reddwarf.app";
+// Fallback order after the configured instance. Retired defaults stay here;
+// storageMigrations.ts moves stored values off them once per switch.
+export const constellationFallbackURLs = [
+  "horizon.reddwarf.app",
+  "constellation.microcosm.blue",
+];
+
 export const constellationURLAtom = atomWithStorage<string>(
   "constellationURL",
   defaultconstellationURL,
