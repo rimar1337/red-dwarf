@@ -1,6 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Roboto:ital,wght@0,100..900;1,100..900&family=Spectral+SC:wght@500&display=swap');
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* @theme {
   --color-gray-50:  oklch(0.984 0.005 220.000);
   --color-gray-100: oklch(0.968 0.010 220.000);
@@ -42,7 +44,11 @@
 
 @layer base {
   html {
-    color-scheme: light dark;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   * {
@@ -116,10 +122,8 @@ html.lighter-dark {
 :root {
   --header-bg: var(--header-bg-light);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --header-bg: var(--header-bg-dark);
-  }
+:root.dark {
+  --header-bg: var(--header-bg-dark);
 }
 
 :root {
@@ -142,14 +146,12 @@ html.lighter-dark {
   --m3input-focus-color: var(--color-gray-600);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --m3input-bg: var(--color-gray-950);
-    --m3input-border-color: var(--color-gray-700);
-    --m3input-label-color: var(--color-gray-400);
-    --m3input-text-color: var(--color-gray-50);
-    --m3input-focus-color: var(--color-gray-400);
-  }
+:root.dark {
+  --m3input-bg: var(--color-gray-950);
+  --m3input-border-color: var(--color-gray-700);
+  --m3input-label-color: var(--color-gray-400);
+  --m3input-text-color: var(--color-gray-50);
+  --m3input-focus-color: var(--color-gray-400);
 }
 
 /* reset page *//*
@@ -280,18 +282,16 @@ body[data-scroll-locked]{
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  .m3tab[data-radix-collection-item] {
-    color: var(--color-gray-400);
-    &:hover {
-      background-color: var(--color-gray-900);
-      cursor: pointer;
-    }
-    &[aria-selected="true"] {
-      color: var(--color-gray-50);
-      &::before{
-        background-color: var(--color-gray-500);
-      }
+.dark .m3tab[data-radix-collection-item] {
+  color: var(--color-gray-400);
+  &:hover {
+    background-color: var(--color-gray-900);
+    cursor: pointer;
+  }
+  &[aria-selected="true"] {
+    color: var(--color-gray-50);
+    &::before{
+      background-color: var(--color-gray-500);
     }
   }
 }
@@ -309,16 +309,13 @@ body[data-scroll-locked]{
 --switch-on-thumb: var(--color-gray-50);
 
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --switch-off-border: var(--color-gray-500);
-    --switch-off-bg: var(--color-gray-800);
-    --switch-off-thumb: var(--color-gray-500);
+:root.dark {
+  --switch-off-border: var(--color-gray-500);
+  --switch-off-bg: var(--color-gray-800);
+  --switch-off-thumb: var(--color-gray-500);
 
-
-    --switch-on-bg: var(--color-gray-400);
-    --switch-on-thumb: var(--color-gray-700);
-  }
+  --switch-on-bg: var(--color-gray-400);
+  --switch-on-thumb: var(--color-gray-700);
 }
 
 .m3switch.root{
@@ -396,10 +393,8 @@ html, :host {
   /* bg-gray-300 dark:bg-gray-600 */
   --color-placeholder: var(--color-gray-300);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-placeholder: var(--color-gray-600);
-  }
+:root.dark {
+  --color-placeholder: var(--color-gray-600);
 }
 
 /* Responsive overlays (src/components/ActionSheet.tsx) */
@@ -412,12 +407,10 @@ html, :host {
     0 4px 8px 3px rgba(0, 0, 0, 0.15);
 }
 
-@media (prefers-color-scheme: dark) {
-  .rd-menu-panel {
-    box-shadow:
-      0 1px 3px rgba(0, 0, 0, 0.5),
-      0 4px 8px 3px rgba(0, 0, 0, 0.35);
-  }
+.dark .rd-menu-panel {
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.5),
+    0 4px 8px 3px rgba(0, 0, 0, 0.35);
 }
 
 /* M3 bottom sheet drag handle: on-surface-variant. */
@@ -425,10 +418,8 @@ html, :host {
   background-color: var(--color-gray-500);
 }
 
-@media (prefers-color-scheme: dark) {
-  .rd-sheet-handle {
-    background-color: var(--color-gray-400);
-  }
+.dark .rd-sheet-handle {
+  background-color: var(--color-gray-400);
 }
 
 .rd-sheet-panel {

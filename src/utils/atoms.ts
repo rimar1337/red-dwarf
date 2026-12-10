@@ -120,6 +120,9 @@ export const disabledLabelersAtom = atomWithStorage<string[]>(
 export const defaulthue = HOST_DEFAULT_HUE;
 export const hueAtom = atomWithStorage<number>("hue", defaulthue);
 
+export type ThemeMode = "auto" | "light" | "dark";
+export const themeModeAtom = atomWithStorage<ThemeMode>("themeMode", "auto");
+
 export const isAtTopAtom = atom<boolean>(true);
 
 export type ComposerState =
@@ -198,7 +201,7 @@ export const enableBookmarksAtom = atomWithStorage<boolean>(
 
 export const enableLighterDarkAtom = atomWithStorage<boolean>(
   "enableLighterDarkAtom",
-  false,
+  true,
 );
 
 // polls state

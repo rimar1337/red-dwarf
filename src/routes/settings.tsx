@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { HOST_TITLE } from "~/../policy";
 import { Header } from "~/components/Header";
 import Login from "~/components/Login";
+import { TripleToggle } from "~/components/TripleToggle";
 import {
   appviewUrlAtom,
   bookmarksServiceDidAtom,
@@ -32,6 +33,7 @@ import {
   imgCDNAtom,
   lycanURLAtom,
   slingshotURLAtom,
+  themeModeAtom,
   typeaheadURLAtom,
   videoCDNAtom,
 } from "~/utils/atoms";
@@ -87,6 +89,8 @@ export function Settings() {
       <div className="h-4" />
 
       <SettingHeading title="Personalization" top />
+      <ThemeSetting />
+      <div className="h-4" />
       <Hue />
       <div className="h-4" />
       <SwitchSetting
@@ -294,6 +298,24 @@ export function SwitchSetting({
       >
         <Switch.Thumb className="m3switch thumb " />
       </Switch.Root>
+    </div>
+  );
+}
+
+function ThemeSetting() {
+  const [themeMode, setThemeMode] = useAtom(themeModeAtom);
+  return (
+    <div className="flex flex-col px-4">
+      <span className="z-2 text-md">Theme</span>
+      <span className="z-2 text-sm text-gray-500 dark:text-gray-400">
+        Auto follows your system setting
+      </span>
+      <div className="h-2" />
+      <TripleToggle
+        value={themeMode}
+        options={["auto", "light", "dark"] as const}
+        onChange={setThemeMode}
+      />
     </div>
   );
 }

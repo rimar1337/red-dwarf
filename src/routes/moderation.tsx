@@ -5,6 +5,7 @@ import { Switch } from "radix-ui";
 
 import { FORCED_LABELER_DIDS } from "~/../policy";
 import { Header } from "~/components/Header";
+import { TripleToggle } from "~/components/TripleToggle";
 import { useModeration } from "~/hooks/useModeration";
 import { useAuth } from "~/providers/UnifiedAuthProvider";
 import { quickAuthAtom } from "~/utils/atoms";
@@ -201,7 +202,17 @@ function RouteComponent() {
                     {/* <span className="text-md text-gray-500 dark:text-gray-400">
                   {visibility}
                 </span> */}
-                    <TripleToggle value={visibility as "ignore" | "warn" | "hide"} />
+                    <TripleToggle
+                      value={visibility as "ignore" | "warn" | "hide"}
+                      options={["ignore", "warn", "hide"] as const}
+                      labels={{ ignore: "Show" }}
+                      onChange={() =>
+                        renderSnack({
+                          title: "Sorry... Modifying preferences is not implemented yet",
+                          description: "You can use another app to change preferences",
+                        })
+                      }
+                    />
                   </div>
                 ))}
               </div>
@@ -233,50 +244,6 @@ function RouteComponent() {
           </>
         )
       }
-    </div>
-  );
-}
-
-function ignoreToShow(input: string): string {
-  if (input === "ignore") {
-    return "show";
-  }
-  return input;
-}
-export function TripleToggle({
-  value,
-  onChange,
-}: {
-  value: "ignore" | "warn" | "hide";
-  onChange?: (newValue: "ignore" | "warn" | "hide") => void;
-}) {
-  const options: Array<"ignore" | "warn" | "hide"> = ["ignore", "warn", "hide"];
-  return (
-    <div className="flex rounded-full bg-gray-200 dark:bg-gray-800 p-1 text-sm">
-      {options.map((opt) => {
-        const isActive = opt === value;
-        return (
-          <button
-            key={opt}
-            onClick={() => {
-              renderSnack({
-                title: "Sorry... Modifying preferences is not implemented yet",
-                description: "You can use another app to change preferences",
-                //button: { label: 'Try Again', onClick: () => console.log('whatever') },
-              });
-              onChange?.(opt);
-            }}
-            className={`flex-1 px-3 py-1.5 rounded-full transition-colors ${isActive
-                ? "bg-gray-400 dark:bg-gray-600 text-white"
-                : "text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-700"
-              }`}
-          >
-            {" "}
-            {ignoreToShow(opt).charAt(0).toUpperCase() +
-              ignoreToShow(opt).slice(1)}
-          </button>
-        );
-      })}
     </div>
   );
 }

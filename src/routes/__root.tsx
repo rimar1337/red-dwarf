@@ -49,6 +49,7 @@ import {
   enableLighterDarkAtom,
   hueAtom,
   imgCDNAtom,
+  themeModeAtom,
   useAtomCssVar,
 } from "~/utils/atoms";
 import { useBookmarksSync } from "~/utils/bookmarks";
@@ -252,6 +253,18 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     document.documentElement.classList.toggle("lighter-dark", lighterDark);
   }, [lighterDark]);
+  const [themeMode] = useAtom(themeModeAtom);
+  React.useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () =>
+      document.documentElement.classList.toggle(
+        "dark",
+        themeMode === "dark" || (themeMode === "auto" && mq.matches),
+      );
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, [themeMode]);
   useBookmarksSync();
   const location = useLocation();
   const navigate = useNavigate();
