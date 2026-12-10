@@ -19,7 +19,7 @@ export function Header({
   //const what = router.history.
   return (
     <div
-      className={`flex items-center gap-3 px-3 h-[52px] sticky top-0 bg-[var(--header-bg-light)] dark:bg-[var(--header-bg-dark)] z-10 border-0 ${subtitle ? "py-1" : "py-3"} ${!bottomBorderDisabled && "sm:border-b"} ${!isAtTop && !bottomBorderDisabled && "shadow-sm"} sm:shadow-none sm:dark:bg-gray-950 sm:bg-white border-gray-200 dark:border-gray-700`}
+      className={`flex items-center gap-3 px-3 h-[52px] sticky top-0 bg-[var(--header-bg-light)] dark:bg-[var(--header-bg-dark)] z-10 border-0 ${subtitle ? "py-1" : "py-3"} ${!bottomBorderDisabled && "sm:border-b"} ${!isAtTop && !bottomBorderDisabled && "shadow-sm"} sm:shadow-none sm:dark:bg-[var(--column-bg-dark)] sm:bg-white border-gray-200 dark:border-gray-700`}
     >
       {backButtonCallback ? (
         <Link

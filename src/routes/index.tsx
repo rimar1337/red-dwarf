@@ -328,7 +328,7 @@ export function Home({ hidden = false }: { hidden?: boolean }) {
     <div className={`relative flex flex-col ${hidden && "hidden"}`}>
       {showFeedSelector ? (
         <div
-          className={`flex items-center px-4 py-2 h-[52px] sticky top-0 bg-[var(--header-bg-light)] dark:bg-[var(--header-bg-dark)] ${!isAtTop && "shadow-sm"} sm:shadow-none sm:bg-white sm:dark:bg-gray-950 z-10 border-0 sm:border-b border-gray-200 dark:border-gray-700 overflow-x-auto overflow-y-hidden scroll-thin`}
+          className={`flex items-center px-4 py-2 h-[52px] sticky top-0 bg-[var(--header-bg-light)] dark:bg-[var(--header-bg-dark)] ${!isAtTop && "shadow-sm"} sm:shadow-none sm:bg-white sm:dark:bg-[var(--column-bg-dark)] z-10 border-0 sm:border-b border-gray-200 dark:border-gray-700 overflow-x-auto overflow-y-hidden scroll-thin`}
         >
           {feeds.map((item, idx) => {
             return <FeedTabOnTop key={item.value} item={item} idx={idx} />;

@@ -26,6 +26,7 @@ import {
   enableBitesAtom,
   enableBookmarksAtom,
   enableBridgyTextAtom,
+  enableLighterDarkAtom,
   enableWafrnTextAtom,
   hueAtom,
   imgCDNAtom,
@@ -87,6 +88,12 @@ export function Settings() {
 
       <SettingHeading title="Personalization" top />
       <Hue />
+      <div className="h-4" />
+      <SwitchSetting
+        atom={enableLighterDarkAtom}
+        title={"Lighter Dark Mode"}
+        description={"Lighter central column in dark mode"}
+      />
 
       <SettingHeading title="Network Configuration" />
       <div className="flex flex-col px-4 pb-2">

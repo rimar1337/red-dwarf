@@ -196,6 +196,11 @@ export const enableBookmarksAtom = atomWithStorage<boolean>(
   true,
 );
 
+export const enableLighterDarkAtom = atomWithStorage<boolean>(
+  "enableLighterDarkAtom",
+  false,
+);
+
 // polls state
 
 export type PollVoteStatus = "pending" | "confirmed";

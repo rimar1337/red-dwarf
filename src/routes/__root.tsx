@@ -46,6 +46,7 @@ import { FeedTabOnTop } from "~/routes/index";
 import {
   composerAtom,
   enableBookmarksAtom,
+  enableLighterDarkAtom,
   hueAtom,
   imgCDNAtom,
   useAtomCssVar,
@@ -247,6 +248,10 @@ interface ToastProps {
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   useAtomCssVar(hueAtom, "--tw-gray-hue");
+  const [lighterDark] = useAtom(enableLighterDarkAtom);
+  React.useEffect(() => {
+    document.documentElement.classList.toggle("lighter-dark", lighterDark);
+  }, [lighterDark]);
   useBookmarksSync();
   const location = useLocation();
   const navigate = useNavigate();
@@ -818,7 +823,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           </button>
         )}
 
-        <main className="w-full max-w-[600px] sm:border-x border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 pb-16 lg:pb-0 overflow-x-clip">
+        <main className="w-full max-w-[600px] sm:border-x border-gray-200 dark:border-gray-800 bg-white dark:bg-[var(--column-bg-dark)] pb-16 lg:pb-0 overflow-x-clip">
           {children}
         </main>
 

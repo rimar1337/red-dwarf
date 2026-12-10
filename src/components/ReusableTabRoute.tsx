@@ -82,7 +82,7 @@ export function ReusableTabRoute({
       >
         {/* <div ref={sentinelRef} className="h-[0.000000001px]" /> */}
         <TabsPrimitive.List
-          className={`flex sticky top-[52px] bg-[var(--header-bg-light)] dark:bg-[var(--header-bg-dark)] sm:dark:bg-gray-950 sm:bg-white z-[9] border-0 sm:border-b ${!isAtTop && "shadow-sm"} sm:shadow-none border-gray-200 dark:border-gray-700`}
+          className={`flex sticky top-[52px] bg-[var(--header-bg-light)] dark:bg-[var(--header-bg-dark)] sm:dark:bg-[var(--column-bg-dark)] sm:bg-white z-[9] border-0 sm:border-b ${!isAtTop && "shadow-sm"} sm:shadow-none border-gray-200 dark:border-gray-700`}
         >
           {Object.entries(tabs).map(([key]) => (
             <TabsPrimitive.Trigger key={key} value={key} className="m3tab">
