@@ -196,6 +196,7 @@ function ComposerDialog({
     const prepared = draft.embed
       ? await prepareEmbed({
           agent,
+          authorDisplayName: myProfile?.value?.displayName,
           draft: draft.embed,
           domain: window.location.hostname,
           generate,

@@ -62,7 +62,6 @@ export function PostEmbeds({
   lightboxCallback,
   constellationLinks,
   redactedLoading,
-  referral,
 }: {
   embed?: Embed;
   moderation?: ModerationDecision;
@@ -715,18 +714,25 @@ export function PostEmbeds({
   }
 
   if (AppBskyEmbedExternal.isView(embed)) {
-    const pollLinks = constellationLinks?.links?.["app.reddwarf.embed.poll"];
-    const hasPollLink = pollLinks && Object.keys(pollLinks).length > 0;
-    const isfromappview = referral?.includes("appview");
+    // v1 poll heuristic, so link cards skip PollEmbed's constellation queries
+    let hostname = "";
+    try {
+      hostname = new URL(embed.external.uri).hostname;
+    } catch {
+      // not a url, whatever
+    }
+    const maybeReddwarfPoll =
+      (hostname === "reddwarf.app" || hostname.endsWith(".reddwarf.app")) &&
+      /poll/i.test(embed.external.title ?? "");
 
-    if ((hasPollLink || isfromappview) && postid) {
+    if (maybeReddwarfPoll && postid) {
       // warning: i gave up and warpped it in a div lmao
       return (
         <div className={redactedLoading ? " blur animate-pulse " : undefined}>
           <PollEmbed
             did={postid.did}
             rkey={postid.rkey}
-            embedtryfall={isfromappview ? { embed, onOpen } : undefined}
+            embedtryfall={{ embed, onOpen }}
             redactedLoading={redactedLoading}
           />
         </div>

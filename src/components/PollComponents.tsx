@@ -181,7 +181,19 @@ export function PollEmbed({
   if (error || !pollRecord?.value) {
     return <div className="text-red-500 text-sm p-2">Failed to load poll</div>;
   }
-  const isExpired = false;
+  const endsAt = poll.expiry ? new Date(poll.expiry) : undefined;
+  const hasEndsAt = !!endsAt && !Number.isNaN(endsAt.getTime());
+  // eslint-disable-next-line react-hooks/purity
+  const isExpired = hasEndsAt && endsAt.getTime() <= Date.now();
+  const endsAtText = hasEndsAt
+    ? endsAt.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : null;
 
   return (
     <>
@@ -299,7 +311,13 @@ export function PollEmbed({
         <div className="mt-4 flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
           <div className="flex items-center gap-2">
             <IconMdiClockOutline />
-            <span>Never expires</span>
+            <span>
+              {endsAtText
+                ? isExpired
+                  ? `Ended ${endsAtText}`
+                  : `Ends ${endsAtText}`
+                : "Never expires"}
+            </span>
           </div>
 
           <button

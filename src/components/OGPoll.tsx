@@ -13,6 +13,15 @@ interface RawOGCProps {
   expiry?: Date;
 }
 
+function formatRemaining(ms: number): string {
+  const minutes = Math.round(ms / 60000);
+  if (minutes < 60) return `${Math.max(1, minutes)} min`;
+  const hours = Math.round(ms / 3600000);
+  if (hours < 24) return `${hours} hr${hours === 1 ? "" : "s"}`;
+  const days = Math.round(ms / 86400000);
+  return `${days} day${days === 1 ? "" : "s"}`;
+}
+
 export function RawOGC({
   privateProviderHandle,
   multiple = false,
@@ -24,13 +33,12 @@ export function RawOGC({
 }: RawOGCProps) {
   const options = [a, b, c, d].filter((opt): opt is string => !!opt);
 
-  const formattedDate = expiry?.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  });
+  // relative only, absolute would bake the creator's tz into the image
+  // eslint-disable-next-line react-hooks/purity
+  const now = Date.now();
+  const expiryText = expiry
+    ? `Expires in ${formatRemaining(expiry.getTime() - now)}`
+    : null;
 
   return (
     // Note: Added explicit background color to ensure PNG isn't transparent where it shouldn't be
@@ -45,14 +53,12 @@ export function RawOGC({
 
         {/* Multiplicity */}
         <span className="text-2xl font-normal text-gray-300 flex flex-row gap-2 items-center">
-          {multiple || !privateProviderHandle ? (
+          {multiple ? (
             <IconMdiCheckboxMultipleMarked />
           ) : (
             <IconMdiCheckCircle />
           )}
-          {multiple || !privateProviderHandle
-            ? "Select one or more options"
-            : "Select one option"}
+          {multiple ? "Select one or more options" : "Select one option"}
         </span>
 
         <span className="text-3xl font-medium text-gray-100 ml-auto">
@@ -77,11 +83,7 @@ export function RawOGC({
         {/* Expiry */}
         <div className="flex items-center gap-3 rounded-xl bg-gray-800 px-6 py-3 font-medium text-gray-200">
           <IconMdiClockOutline />
-          {!formattedDate || !privateProviderHandle ? (
-            <span>Never expires</span>
-          ) : (
-            <span>Expires {formattedDate}</span>
-          )}
+          {!expiryText ? <span>Never expires</span> : <span>{expiryText}</span>}
         </div>
 
         {/* Branding */}
