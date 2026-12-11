@@ -87,6 +87,7 @@ export function hydrateEmbedExternal(
       thumb: maybeCID
         ? `https://${cdn}/img/feed_thumbnail/plain/${did}/${maybeCID}@jpeg`
         : undefined,
+      associatedRefs: embed.external.associatedRefs,
     },
   });
 }

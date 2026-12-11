@@ -13,14 +13,15 @@ import {
   AtUri,
   ModerationDecision,
 } from "@atproto/api";
-import * as React from "react";
 import { useEffect, useRef, useState } from "react";
 import ReactPlayer from "react-player";
 
 import { FeedItemRenderAturiLoader } from "~/routes/profile.$did";
 import type { LightboxProps } from "~/routes/profile.$did/post.$rkey.image.$i";
 
-import { PollEmbed } from "./PollComponents";
+import { ExternalLinkEmbed } from "./ExternalLinkEmbed";
+import { LegacyRedDwarfPollEmbed } from "./LegacyRedDwarfPoll";
+import { TokimekiPollEmbed } from "./TokimekiPoll";
 import {
   UniversalPostRenderer,
   UniversalPostRendererATURILoader,
@@ -714,12 +715,111 @@ export function PostEmbeds({
   }
 
   if (AppBskyEmbedExternal.isView(embed)) {
-    // v1 poll heuristic, so link cards skip PollEmbed's constellation queries
+    // v1 poll heuristic, so link cards skip LegacyRedDwarfPollEmbed's constellation queries
     let hostname = "";
     try {
       hostname = new URL(embed.external.uri).hostname;
     } catch {
       // not a url, whatever
+    }
+
+    const linkNormal = (
+      <ExternalLinkEmbed
+        link={embed.external}
+        onOpen={onOpen}
+        style={{ marginTop: 0 }}
+        redactedLoading={redactedLoading}
+      />
+    );
+
+    const tokimekiRef = embed.external.associatedRefs?.find((ref) => {
+      try {
+        return new AtUri(ref.uri).collection === "tech.tokimeki.poll.poll";
+      } catch {
+        return false;
+      }
+    });
+    let tokimekiPollUri = tokimekiRef?.uri;
+    if (!tokimekiPollUri && hostname === "poll.tokimeki.tech") {
+      const match = new URL(embed.external.uri).pathname.match(
+        /^\/p\/([^/]+)\/([^/]+)$/,
+      );
+      if (match) {
+        tokimekiPollUri = `at://${decodeURIComponent(match[1])}/tech.tokimeki.poll.poll/${decodeURIComponent(match[2])}`;
+      }
+    }
+
+    // same-host link loops back to this post: say so instead of silently looping
+    const selfLink = hostname !== "" && hostname === window.location.hostname;
+    const failedButtonClass =
+      "inline-flex h-10 items-center rounded-full bg-gray-200 px-4 py-2 text-[14px] text-gray-700 transition-colors hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600";
+    const legacyFailedFallback = selfLink ? (
+      <>
+        {linkNormal}
+        <div className="mt-2 flex flex-col items-start gap-2">
+          <div className="text-sm text-gray-500 dark:text-gray-400">
+            Couldn&apos;t load this poll on our end — it may be invalid or
+            deleted. This link points back to this site.
+          </div>
+          {postid && (
+            <a
+              href={`https://pdsls.dev/at://${postid.did}/app.reddwarf.embed.poll/${postid.rkey}#backlinks`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => {
+                e.stopPropagation();
+              }}
+              className={failedButtonClass}
+            >
+              View record on PDSLS
+            </a>
+          )}
+        </div>
+      </>
+    ) : undefined;
+    let tokimekiCanonicalUrl: string | undefined;
+    if (selfLink && tokimekiPollUri) {
+      try {
+        const parsed = new AtUri(tokimekiPollUri);
+        tokimekiCanonicalUrl = `https://poll.tokimeki.tech/p/${parsed.host}/${parsed.rkey}`;
+      } catch {
+        tokimekiCanonicalUrl = undefined;
+      }
+    }
+    const tokimekiFailedFallback = tokimekiCanonicalUrl ? (
+      <>
+        {linkNormal}
+        <div className="mt-2 flex flex-col items-start gap-2">
+          <div className="text-sm text-gray-500 dark:text-gray-400">
+            Couldn&apos;t load this poll on our end — it may be invalid or
+            deleted.
+          </div>
+          <a
+            href={tokimekiCanonicalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => {
+              e.stopPropagation();
+            }}
+            className={failedButtonClass}
+          >
+            View poll on Tokimeki
+          </a>
+        </div>
+      </>
+    ) : undefined;
+
+    if (tokimekiPollUri) {
+      return (
+        <div className={redactedLoading ? " blur animate-pulse " : undefined}>
+          <TokimekiPollEmbed
+            pollUri={tokimekiPollUri}
+            fallback={linkNormal}
+            failedFallback={tokimekiFailedFallback}
+            redactedLoading={redactedLoading}
+          />
+        </div>
+      );
     }
     const maybeReddwarfPoll =
       (hostname === "reddwarf.app" || hostname.endsWith(".reddwarf.app")) &&
@@ -729,25 +829,18 @@ export function PostEmbeds({
       // warning: i gave up and warpped it in a div lmao
       return (
         <div className={redactedLoading ? " blur animate-pulse " : undefined}>
-          <PollEmbed
+          <LegacyRedDwarfPollEmbed
             did={postid.did}
             rkey={postid.rkey}
-            embedtryfall={{ embed, onOpen }}
+            fallback={linkNormal}
+            failedFallback={legacyFailedFallback}
             redactedLoading={redactedLoading}
           />
         </div>
       );
     }
 
-    const link = embed.external;
-    return (
-      <ExternalLinkEmbed
-        link={link}
-        onOpen={onOpen}
-        style={{ marginTop: 0 }}
-        redactedLoading={redactedLoading}
-      />
-    );
+    return linkNormal;
   }
 
   if (AppBskyEmbedVideo.isView(embed)) {
@@ -764,186 +857,6 @@ export function PostEmbeds({
   }
 
   return <div />;
-}
-export type embedtryfall = {
-  embed: ATPAPI.AppBskyEmbedExternal.View;
-  onOpen?: () => void;
-};
-
-export function ExternalLinkEmbed({
-  link,
-  onOpen,
-  style,
-  redactedLoading,
-  referral,
-}: {
-  link: AppBskyEmbedExternal.ViewExternal;
-  onOpen?: () => void;
-  style?: React.CSSProperties;
-  redactedLoading?: boolean;
-  referral?: string[];
-}) {
-  //const fromappview = referral?.includes("appview")
-  //const []
-  const { uri, title, description, thumb } = link;
-  const thumbAspectRatio = 1.91;
-
-  const titleStyle = {
-    fontSize: 16,
-    fontWeight: 700,
-    marginBottom: 4,
-    wordBreak: "break-word",
-    textAlign: "left",
-    maxHeight: "4em",
-    display: "-webkit-box",
-    WebkitBoxOrient: "vertical",
-    overflow: "hidden",
-    WebkitLineClamp: 2,
-  };
-
-  const descriptionStyle = {
-    fontSize: 14,
-    marginBottom: 8,
-    wordBreak: "break-word",
-    textAlign: "left",
-    maxHeight: "5em",
-    display: "-webkit-box",
-    WebkitBoxOrient: "vertical",
-    overflow: "hidden",
-    WebkitLineClamp: 3,
-  };
-
-  const linkStyle = {
-    textDecoration: "none",
-    wordBreak: "break-all",
-    textAlign: "left",
-  };
-
-  const containerStyle = {
-    display: "flex",
-    flexDirection: "column",
-    borderRadius: 12,
-    maxWidth: "100%",
-    overflow: "hidden",
-    ...style,
-  };
-
-  return (
-    <a
-      href={redactedLoading ? undefined : uri}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={(e) => {
-        e.stopPropagation();
-        if (onOpen) onOpen();
-      }}
-      style={linkStyle as React.CSSProperties}
-      className="text-gray-500 dark:text-gray-400"
-    >
-      <div
-        style={containerStyle as React.CSSProperties}
-        className="border border-gray-200 dark:border-gray-800 was7"
-      >
-        {thumb && (
-          <div
-            style={{
-              position: "relative",
-              width: "100%",
-              aspectRatio: thumbAspectRatio,
-              overflow: "hidden",
-              borderTopLeftRadius: 12,
-              borderTopRightRadius: 12,
-              marginBottom: 8,
-            }}
-            className="border-b border-gray-200 dark:border-gray-800 was7"
-          >
-            {redactedLoading ? (
-              <div
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                }}
-                className="bg-gray-300 dark:bg-gray-600 blur animate-pulse "
-              />
-            ) : (
-              <img
-                src={thumb}
-                alt={description}
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                }}
-              />
-            )}
-          </div>
-        )}
-        <div
-          style={{
-            paddingBottom: 12,
-            paddingLeft: 12,
-            paddingRight: 12,
-            paddingTop: thumb ? 0 : 12,
-          }}
-        >
-          <div
-            style={titleStyle as React.CSSProperties}
-            className={
-              "text-gray-900 dark:text-gray-100 " +
-              (redactedLoading ? " blur animate-pulse " : undefined)
-            }
-          >
-            {title}
-          </div>
-          <div
-            style={descriptionStyle as React.CSSProperties}
-            className={
-              "text-gray-500 dark:text-gray-400 " +
-              (redactedLoading ? " blur animate-pulse " : undefined)
-            }
-          >
-            {description}
-          </div>
-          <div
-            style={{
-              height: 1,
-              marginBottom: 8,
-            }}
-            className="bg-gray-200 dark:bg-gray-700"
-          />
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 4,
-            }}
-          >
-            <div className={redactedLoading ? "blur animate-pulse" : undefined}>
-              <IconMdiGlobe />
-            </div>
-            <span
-              style={{
-                fontSize: 12,
-              }}
-              className={
-                "text-gray-500 dark:text-gray-400 " +
-                (redactedLoading ? " blur animate-pulse " : undefined)
-              }
-            >
-              {getDomain(uri)}
-            </span>
-          </div>
-        </div>
-      </div>
-    </a>
-  );
 }
 
 export const SmartHLSPlayer = ({
@@ -1071,20 +984,3 @@ export const SmartHLSPlayer = ({
     </div>
   );
 };
-
-function getDomain(url: string) {
-  try {
-    const { hostname } = new URL(url);
-    return hostname;
-  } catch (e) {
-    if (!url.startsWith("http")) {
-      try {
-        const { hostname } = new URL("http://" + url);
-        return hostname;
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  }
-}

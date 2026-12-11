@@ -4,6 +4,7 @@ import {
   type AppBskyEmbedExternal,
   type AppBskyFeedPost,
 } from "@atproto/api";
+import { TID } from "@atproto/common-web";
 
 // backends: options transfer between them, expiry doesn't (v1 has none)
 // reddwarf-v1: public, multi-choice, never expires
@@ -15,6 +16,12 @@ export const POLL_BACKENDS = [
     label: "Legacy Red Dwarf Polls (deprecated)",
     visibility: "public",
     multiple: true,
+  },
+  {
+    id: "tokimeki",
+    label: "Tokimeki Poll",
+    visibility: "public",
+    multiple: false,
   },
 ] as const;
 export type PollBackendId = (typeof POLL_BACKENDS)[number]["id"];
@@ -49,12 +56,12 @@ export type PreparedEmbed = {
 
 export function emptyPollDraft(): PollDraft {
   return {
-    backend: "reddwarf-v1",
+    backend: "tokimeki",
     a: "",
     b: "",
     c: "",
     d: "",
-    expiry: null,
+    expiry: new Date(Date.now() + 24 * 60 * 60 * 1000),
     expiryCustom: false,
   };
 }
@@ -85,6 +92,15 @@ export async function prepareEmbed({
   rkey: string;
 }): Promise<PreparedEmbed> {
   switch (draft.poll.backend) {
+    case "tokimeki":
+      return prepareTokimekiPoll({
+        agent,
+        authorDisplayName,
+        did: agent.assertDid,
+        draft: draft.poll,
+        generate,
+        rkey,
+      });
     case "reddwarf-v1":
       return preparePoll({
         agent,
@@ -169,4 +185,69 @@ async function preparePoll({
       }
     },
   };
+}
+
+// poll record has to land before the post so the embed can point at it via
+// associatedRefs. failures throw so the post isn't published with a dead card.
+async function prepareTokimekiPoll({
+  agent,
+  authorDisplayName,
+  did,
+  draft,
+  generate,
+  rkey,
+}: {
+  agent: Agent;
+  authorDisplayName?: string;
+  did: string;
+  draft: PollDraft;
+  generate: PollImageGenerator;
+  rkey: string;
+}): Promise<PreparedEmbed> {
+  if (!isPollDraftValid(draft) || !draft.expiry) return {};
+
+  const options = [draft.a, draft.b, draft.c, draft.d]
+    .map((option) => option.trim())
+    .filter((option) => option.length > 0);
+
+  const dataUrl = await generate({
+    a: options[0],
+    b: options[1],
+    c: options[2],
+    d: options[3],
+    expiry: draft.expiry,
+    multiple: false,
+  });
+  if (!dataUrl) throw new Error("Failed to generate poll image");
+
+  const blob = await fetch(dataUrl).then((res) => res.blob());
+  const { data } = await agent.uploadBlob(blob, { encoding: "image/png" });
+
+  const pollRkey = TID.nextStr();
+  const postUri = `at://${did}/app.bsky.feed.post/${rkey}`;
+  const { data: pollRecord } = await agent.com.atproto.repo.createRecord({
+    collection: "tech.tokimeki.poll.poll",
+    repo: did,
+    rkey: pollRkey,
+    record: {
+      $type: "tech.tokimeki.poll.poll",
+      subject: { uri: postUri },
+      options,
+      endsAt: draft.expiry.toISOString(),
+      createdAt: new Date().toISOString(),
+    },
+  });
+
+  const embed: $Typed<AppBskyEmbedExternal.Main> = {
+    $type: "app.bsky.embed.external",
+    external: {
+      uri: `https://poll.tokimeki.tech/p/${did}/${pollRkey}`,
+      title: (authorDisplayName?.trim() || did) + "'s poll",
+      description: options.join(" / "),
+      thumb: data.blob,
+      associatedRefs: [{ uri: pollRecord.uri, cid: pollRecord.cid }],
+    },
+  };
+
+  return { embed };
 }
