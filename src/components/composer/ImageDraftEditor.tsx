@@ -105,7 +105,7 @@ export function ImageDraftEditor({
           if (!open) setEditingAltId(null);
         }}
         title={"Alt text"}
-        size="sm"
+        size="lg"
         footer={
           <div className="flex justify-end">
             <Button variant="primary" onClick={() => setEditingAltId(null)}>
@@ -119,7 +119,7 @@ export function ImageDraftEditor({
             <img
               src={editingImage.previewUrl}
               alt=""
-              className="max-h-[50vh] w-full rounded-lg border border-gray-300 bg-gray-200 object-contain dark:border-gray-700 dark:bg-gray-800"
+              className="max-h-[50vh] w-full rounded-lg border border-gray-300 bg-gray-200 object-contain dark:border-gray-700 dark:bg-gray-800 sm:max-h-[65vh]"
             />
             <textarea
               autoFocus
