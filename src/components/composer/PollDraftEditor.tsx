@@ -138,8 +138,9 @@ export function PollDraftEditor({
         <div
           className={`flex items-center gap-3 ${expiryDisabled ? "opacity-50" : ""}`}
         >
-          <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
-            Ends:
+          <span className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+            <IconMdiClockOutline className="h-5 w-5 shrink-0" />
+            Ends in:
           </span>
           <ActionSheet
             open={expirySheetOpen}
@@ -149,8 +150,9 @@ export function PollDraftEditor({
               <button
                 type="button"
                 aria-label="Poll expiry"
+                aria-expanded={expirySheetOpen}
                 disabled={disabled || expiryDisabled}
-                className="flex flex-1 items-center justify-between rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-gray-600 focus:outline-none disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:focus:border-gray-400"
+                className="-ml-2 flex items-center gap-1 rounded-full px-2 py-1 text-sm font-medium text-gray-900 transition-colors hover:bg-black/8 focus:outline-none focus-visible:outline-2 focus-visible:outline-gray-500 disabled:opacity-50 dark:text-gray-100 dark:hover:bg-white/8 dark:focus-visible:outline-gray-400"
               >
                 <span>
                   {expiryDisabled
@@ -159,14 +161,9 @@ export function PollDraftEditor({
                       ? "Custom"
                       : (activePreset?.label ?? "Never expires")}
                 </span>
-                <span className="flex items-center gap-1">
-                  {!expiryDisabled && exactExpiryText && (
-                    <span className="text-xs text-gray-500 dark:text-gray-400">
-                      {exactExpiryText}
-                    </span>
-                  )}
-                  <IconMdiChevronDown className="h-5 w-5 text-gray-500 dark:text-gray-400" />
-                </span>
+                <IconMdiChevronDown
+                  className={`h-5 w-5 shrink-0 text-gray-500 transition-transform dark:text-gray-400 ${expirySheetOpen ? "rotate-180" : ""}`}
+                />
               </button>
             }
           >
@@ -204,30 +201,39 @@ export function PollDraftEditor({
               }
             />
           </ActionSheet>
+          {!expiryDisabled && exactExpiryText && (
+            <span className="hidden text-xs text-gray-500 sm:inline dark:text-gray-400">
+              {exactExpiryText}
+            </span>
+          )}
         </div>
 
         {!expiryDisabled && value.expiryCustom && (
-          <input
-            type="datetime-local"
-            aria-label="Custom poll expiry"
-            value={toLocalInputValue(
-              value.expiry ?? new Date(now + 24 * HOUR_MS),
-            )}
-            min={toLocalInputValue(new Date(now + HOUR_MS))}
-            max={toLocalInputValue(new Date(now + 7 * 24 * HOUR_MS))}
-            onChange={(e) => {
-              const expiry = new Date(e.target.value);
-              if (!Number.isNaN(expiry.getTime())) {
-                onChange({ ...value, expiry });
-              }
-            }}
-            disabled={disabled}
-            className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-gray-600 focus:outline-none disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:focus:border-gray-400"
-          />
+          <div className="m3input-field m3input-label m3input-border size-md">
+            <input
+              type="datetime-local"
+              placeholder=" "
+              aria-label="Custom poll expiry"
+              value={toLocalInputValue(
+                value.expiry ?? new Date(now + 24 * HOUR_MS),
+              )}
+              min={toLocalInputValue(new Date(now + HOUR_MS))}
+              max={toLocalInputValue(new Date(now + 7 * 24 * HOUR_MS))}
+              onChange={(e) => {
+                const expiry = new Date(e.target.value);
+                if (!Number.isNaN(expiry.getTime())) {
+                  onChange({ ...value, expiry });
+                }
+              }}
+              disabled={disabled}
+            />
+            <label>Custom expiry</label>
+          </div>
         )}
 
         <div className="flex items-center gap-3">
-          <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
+          <span className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+            <IconMdiVoteOutline className="h-5 w-5 shrink-0" />
             Backend:
           </span>
           <ActionSheet
@@ -238,11 +244,14 @@ export function PollDraftEditor({
               <button
                 type="button"
                 aria-label="Poll backend"
+                aria-expanded={backendSheetOpen}
                 disabled={disabled}
-                className="flex flex-1 items-center justify-between rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-gray-600 focus:outline-none disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:focus:border-gray-400"
+                className="-ml-2 flex items-center gap-1 rounded-full px-2 py-1 text-sm font-medium text-gray-900 transition-colors hover:bg-black/8 focus:outline-none focus-visible:outline-2 focus-visible:outline-gray-500 disabled:opacity-50 dark:text-gray-100 dark:hover:bg-white/8 dark:focus-visible:outline-gray-400"
               >
                 <span>{currentBackend?.label}</span>
-                <IconMdiChevronDown className="h-5 w-5 text-gray-500 dark:text-gray-400" />
+                <IconMdiChevronDown
+                  className={`h-5 w-5 shrink-0 text-gray-500 transition-transform dark:text-gray-400 ${backendSheetOpen ? "rotate-180" : ""}`}
+                />
               </button>
             }
           >

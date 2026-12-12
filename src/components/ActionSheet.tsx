@@ -69,7 +69,7 @@ function useIsDesktop() {
 }
 
 const BASE_PANEL =
-  "rd-sheet-panel fixed inset-x-0 bottom-0 z-50 flex flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl outline-none dark:bg-gray-900";
+  "rd-sheet-panel fixed inset-x-0 bottom-0 z-50 flex flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl outline-none dark:bg-[var(--column-bg-dark)]";
 const MODAL_PANEL = "sm:inset-0 sm:m-auto sm:h-fit sm:w-full sm:rounded-[28px]";
 const TOP_ALIGNED_MODAL_PANEL =
   "sm:inset-x-0 sm:top-16 sm:bottom-auto sm:mx-auto sm:h-fit sm:w-full sm:rounded-[28px]";
