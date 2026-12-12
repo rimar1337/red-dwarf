@@ -37,6 +37,8 @@ declare global {
   const IconMdiCheckCircle: typeof import('~icons/mdi/check-circle.jsx').default
   const IconMdiCheckboxMultipleMarked: typeof import('~icons/mdi/checkbox-multiple-marked.jsx').default
   const IconMdiChevronDown: typeof import('~icons/mdi/chevron-down.jsx').default
+  const IconMdiChevronLeft: typeof import('~icons/mdi/chevron-left.jsx').default
+  const IconMdiChevronRight: typeof import('~icons/mdi/chevron-right.jsx').default
   const IconMdiClock: typeof import("~icons/mdi/clock.jsx").default
   const IconMdiClockOutline: typeof import('~icons/mdi/clock-outline.jsx').default
   const IconMdiClose: typeof import('~icons/mdi/close.jsx').default
@@ -44,6 +46,7 @@ declare global {
   const IconMdiElipsis: typeof import("~icons/mdi/elipsis.jsx").default
   const IconMdiGlobe: typeof import('~icons/mdi/globe.jsx').default
   const IconMdiImagePlusOutline: typeof import('~icons/mdi/image-plus-outline.jsx').default
+  const IconMdiInformationOutline: typeof import('~icons/mdi/information-outline.jsx').default
   const IconMdiLock: typeof import('~icons/mdi/lock.jsx').default
   const IconMdiMessageReplyTextOutline: typeof import('~icons/mdi/message-reply-text-outline.jsx').default
   const IconMdiMoreHoriz: typeof import('~icons/mdi/more-horiz.jsx').default

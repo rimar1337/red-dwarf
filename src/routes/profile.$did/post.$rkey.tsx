@@ -10,6 +10,7 @@ import { loadable } from "jotai/utils";
 import React, { useLayoutEffect } from "react";
 
 import { Header } from "~/components/Header";
+import type { LightboxProps } from "~/components/PostEmbeds";
 import {
   PostInteractionsHeadingTrigger,
   PostInteractionsMenu,
@@ -33,8 +34,6 @@ import {
   useQueryPost,
   yknowIReallyHateThisButWhateverGuardedConstructConstellationInfiniteQueryLinks,
 } from "~/utils/useQuery";
-
-import type { LightboxProps } from "./post.$rkey.image.$i";
 
 //const HANDLE_DID_CACHE_TIMEOUT = 60 * 60 * 1000; // 1 hour
 

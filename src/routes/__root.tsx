@@ -39,6 +39,7 @@ import Logo from "~/components/LogoSvg";
 //import { ModerationBatcher } from "~/components/ModerationBatcher";
 //import { ModerationInitializer } from "~/components/ModerationInitializer";
 import { NotFound } from "~/components/NotFound";
+import { lightboxAtom, LightboxOverlay } from "~/components/PostEmbeds";
 import { AutoLabelProvider } from "~/providers/AutoLabelProvider";
 import { LikeMutationQueueProvider } from "~/providers/LikeMutationQueueProvider";
 import { PollMutationQueueProvider } from "~/providers/PollMutationQueueProvider";
@@ -136,6 +137,19 @@ function RootComponent() {
         </LikeMutationQueueProvider>
       </AutoLabelProvider>
     </UnifiedAuthProvider>
+  );
+}
+
+function RootLightbox() {
+  const [lightbox, setLightbox] = useAtom(lightboxAtom);
+  if (!lightbox) return null;
+  return (
+    <LightboxOverlay
+      images={lightbox.images}
+      index={lightbox.index}
+      onClose={() => setLightbox(null)}
+      onIndexChange={(index) => setLightbox({ ...lightbox, index })}
+    />
   );
 }
 
@@ -339,6 +353,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   return (
     <>
       <Composer />
+      <RootLightbox />
 
       <div className="min-h-screen flex justify-center bg-gray-50 dark:bg-gray-950">
         <nav className="hidden lg:flex h-screen w-[250px] xl:ml-[50px] flex-col gap-0 p-4 dark:border-gray-800 sticky top-0 self-start">

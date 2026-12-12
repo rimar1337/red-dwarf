@@ -32,7 +32,6 @@ import {
   type LabelWithHydratedLocaleName,
   Mutual,
 } from "~/routes/profile.$did";
-import type { LightboxProps } from "~/routes/profile.$did/post.$rkey.image.$i";
 //import type { ContentLabel } from "~/types/moderation";
 import {
   appviewUrlAtom,
@@ -59,7 +58,11 @@ import {
 
 import { ActionSheet, ActionSheetItem } from "./ActionSheet";
 import { PostActionsMenu } from "./PostActionsMenu";
-import { PostEmbeds, PostEmbedViewContext } from "./PostEmbeds";
+import {
+  type LightboxProps,
+  PostEmbeds,
+  PostEmbedViewContext,
+} from "./PostEmbeds";
 import {
   btnstyle,
   fullDateTimeFormat,

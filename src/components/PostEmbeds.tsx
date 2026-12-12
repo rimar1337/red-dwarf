@@ -13,11 +13,12 @@ import {
   AtUri,
   ModerationDecision,
 } from "@atproto/api";
+import { atom, useAtom, useSetAtom } from "jotai";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import ReactPlayer from "react-player";
 
 import { FeedItemRenderAturiLoader } from "~/routes/profile.$did";
-import type { LightboxProps } from "~/routes/profile.$did/post.$rkey.image.$i";
 
 import { ExternalLinkEmbed } from "./ExternalLinkEmbed";
 import { LegacyRedDwarfPollEmbed } from "./LegacyRedDwarfPoll";
@@ -42,6 +43,156 @@ export enum PostEmbedViewContext {
   Quote = "quote",
 }
 
+export type LightboxProps = {
+  images: { src: string; alt?: string }[];
+};
+
+export const pendingLightboxAtom = atom<{ rkey: string; index: number } | null>(
+  null,
+);
+
+export const lightboxAtom = atom<{
+  images: LightboxProps["images"];
+  index: number;
+} | null>(null);
+
+export function LightboxOverlay({
+  images,
+  index,
+  onClose,
+  onIndexChange,
+}: {
+  images: LightboxProps["images"];
+  index: number;
+  onClose: () => void;
+  onIndexChange: (index: number) => void;
+}) {
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="viewport"]');
+    const disabled =
+      "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no";
+    meta?.setAttribute("content", "width=device-width, initial-scale=1.0");
+    return () => {
+      const vv = window.visualViewport;
+      if (vv && vv.scale > 1.01) {
+        const onResize = () => {
+          if (vv.scale <= 1.01) {
+            meta?.setAttribute("content", disabled);
+            vv.removeEventListener("resize", onResize);
+          }
+        };
+        vv.addEventListener("resize", onResize);
+        return;
+      }
+      meta?.setAttribute("content", disabled);
+    };
+  }, []);
+
+  useEffect(() => {
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight") onIndexChange((index + 1) % images.length);
+      if (e.key === "ArrowLeft")
+        onIndexChange((index - 1 + images.length) % images.length);
+    }
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [index, images.length, onClose, onIndexChange]);
+
+  const image = images[index];
+  const [showAlt, setShowAlt] = useState(false);
+
+  return createPortal(
+    <div
+      className="disablescroll fixed inset-0 z-50 flex items-center justify-center bg-black/80 overscroll-none"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
+    >
+      <img
+        src={image?.src}
+        alt={image?.alt}
+        className="max-h-[90%] max-w-[90%] object-contain"
+        onClick={(e) => e.stopPropagation()}
+      />
+      <button
+        type="button"
+        aria-label="Close"
+        onClick={(e) => {
+          e.stopPropagation();
+          onClose();
+        }}
+        className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-full bg-gray-900 text-white"
+      >
+        <IconMdiClose className="h-5 w-5" />
+      </button>
+      {image?.alt ? (
+        <>
+          <button
+            type="button"
+            aria-label={showAlt ? "Hide alt text" : "Show alt text"}
+            aria-pressed={showAlt}
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowAlt((v) => !v);
+            }}
+            className="absolute top-4 left-4 flex h-8 w-8 items-center justify-center rounded-full bg-gray-900 text-white"
+          >
+            <IconMdiInformationOutline className="h-5 w-5" />
+          </button>
+          {showAlt ? (
+            <div
+              className="absolute bottom-16 left-1/2 max-w-[85%] -translate-x-1/2 rounded-lg bg-black/70 px-4 py-2 text-center text-sm text-white sm:max-w-[600px]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {image.alt}
+            </div>
+          ) : null}
+        </>
+      ) : null}
+      {images.length > 1 && (
+        <>
+          <button
+            type="button"
+            aria-label="Previous image"
+            onClick={(e) => {
+              e.stopPropagation();
+              onIndexChange((index - 1 + images.length) % images.length);
+            }}
+            className="absolute left-4 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-gray-900 text-white"
+          >
+            <IconMdiChevronLeft className="h-6 w-6" />
+          </button>
+          <button
+            type="button"
+            aria-label="Next image"
+            onClick={(e) => {
+              e.stopPropagation();
+              onIndexChange((index + 1) % images.length);
+            }}
+            className="absolute right-4 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-gray-900 text-white"
+          >
+            <IconMdiChevronRight className="h-6 w-6" />
+          </button>
+          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-sm text-white">
+            {index + 1}/{images.length}
+          </div>
+        </>
+      )}
+    </div>,
+    document.body,
+  );
+}
+
 const stopgap = {
   display: "flex",
   justifyContent: "center",
@@ -60,7 +211,6 @@ export function PostEmbeds({
   navigate,
   postid,
   nopics,
-  lightboxCallback,
   constellationLinks,
   redactedLoading,
   inert,
@@ -81,17 +231,42 @@ export function PostEmbeds({
   // inert embeds (composer quote preview): no navigation/lightbox, gallery still scrolls
   inert?: boolean;
 }) {
-  function setLightboxIndex(number: number) {
-    navigate({
-      to: "/profile/$did/post/$rkey/image/$i",
-      params: {
-        did: postid?.did,
-        rkey: postid?.rkey,
-        i: number.toString(),
-      },
-      resetScroll: false,
-    });
+  const setLightbox = useSetAtom(lightboxAtom);
+
+  function openLightbox(images: LightboxProps["images"], index: number) {
+    setLightbox({ images, index });
   }
+
+  const embedLightboxImages: LightboxProps["images"] | null =
+    AppBskyEmbedImages.isView(embed)
+      ? embed.images.map((img) => ({ src: img.fullsize, alt: img.alt }))
+      : AppBskyEmbedGallery.isView(embed)
+        ? embed.items
+            .filter(AppBskyEmbedGallery.isViewImage)
+            .map((img) => ({ src: img.fullsize, alt: img.alt }))
+        : null;
+  const [pendingLightbox, setPendingLightbox] = useAtom(pendingLightboxAtom);
+  useEffect(() => {
+    if (
+      inert ||
+      !pendingLightbox ||
+      !embedLightboxImages ||
+      postid?.rkey !== pendingLightbox.rkey
+    )
+      return;
+    setLightbox({
+      images: embedLightboxImages,
+      index: Math.min(pendingLightbox.index, embedLightboxImages.length - 1),
+    });
+    setPendingLightbox(null);
+  }, [
+    pendingLightbox,
+    embedLightboxImages,
+    postid?.rkey,
+    inert,
+    setLightbox,
+    setPendingLightbox,
+  ]);
 
   if (
     AppBskyEmbedRecordWithMedia.isView(embed) &&
@@ -126,7 +301,6 @@ export function PostEmbeds({
           navigate={navigate}
           postid={postid}
           nopics={nopics}
-          lightboxCallback={lightboxCallback}
           constellationLinks={constellationLinks}
           redactedLoading={redactedLoading}
           inert={inert}
@@ -340,10 +514,6 @@ export function PostEmbeds({
       },
     );
 
-    if (lightboxCallback) {
-      lightboxCallback({ images: lightboxImages });
-    }
-
     if (nopics) return;
 
     const offset = viewContext === PostEmbedViewContext.Quote ? 12 : 16;
@@ -421,7 +591,7 @@ export function PostEmbeds({
                       onClick={(e) => {
                         e.stopPropagation();
                         if (inert) return;
-                        setLightboxIndex(i);
+                        openLightbox(lightboxImages, i);
                       }}
                     />
                   </>
@@ -444,10 +614,6 @@ export function PostEmbeds({
       src: img.fullsize,
       alt: img.alt,
     }));
-
-    if (lightboxCallback) {
-      lightboxCallback({ images: lightboxImages });
-    }
 
     if (nopics) return;
 
@@ -492,7 +658,7 @@ export function PostEmbeds({
                   }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    setLightboxIndex(0);
+                    openLightbox(lightboxImages, 0);
                   }}
                 />
               )}
@@ -541,7 +707,7 @@ export function PostEmbeds({
                     }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      setLightboxIndex(i);
+                      openLightbox(lightboxImages, i);
                     }}
                   />
                 )}
@@ -589,7 +755,7 @@ export function PostEmbeds({
                   }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    setLightboxIndex(0);
+                    openLightbox(lightboxImages, 0);
                   }}
                 />
               )}
@@ -633,7 +799,7 @@ export function PostEmbeds({
                       }}
                       onClick={(e) => {
                         e.stopPropagation();
-                        setLightboxIndex(i + 1);
+                        openLightbox(lightboxImages, i);
                       }}
                     />
                   )}
@@ -705,7 +871,7 @@ export function PostEmbeds({
                     }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      setLightboxIndex(i);
+                      openLightbox(lightboxImages, i);
                     }}
                   />
                 )}
