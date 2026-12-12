@@ -790,24 +790,26 @@ function ComposerDialog({
                 >
                   <div className="flex flex-col items-center">
                     {showTopStub && (
-                      <div className="h-4 w-[2px] bg-gray-500/50 dark:bg-gray-400/50" />
+                      <div className="h-2 w-[2px] bg-gray-500/50 dark:bg-gray-400/50" />
                     )}
                     {avatarUrl ? (
                       <img
                         src={avatarUrl}
                         alt=""
-                        className="h-[42px] w-[42px] rounded-full object-cover"
+                        className={`h-[42px] w-[42px] rounded-full object-cover ${showTopStub ? "mt-1.5" : ""}`}
                       />
                     ) : (
-                      <div className="h-[42px] w-[42px] rounded-full bg-gray-300 dark:bg-gray-700" />
+                      <div
+                        className={`h-[42px] w-[42px] rounded-full bg-gray-300 dark:bg-gray-700 ${showTopStub ? "mt-1.5" : ""}`}
+                      />
                     )}
                     {!isLast && (
-                      <div className="w-[2px] flex-1 bg-gray-500/50 dark:bg-gray-400/50" />
+                      <div className="mt-1.5 w-[2px] flex-1 bg-gray-500/50 dark:bg-gray-400/50" />
                     )}
                   </div>
 
                   <div
-                    className={`min-w-0 ${showTopStub ? "pt-4" : ""} ${
+                    className={`min-w-0 ${showTopStub ? "pt-[14px]" : ""} ${
                       index > 0 ? "pb-2" : ""
                     }`}
                   >
