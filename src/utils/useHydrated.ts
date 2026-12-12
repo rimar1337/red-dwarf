@@ -3,6 +3,7 @@ import {
   AppBskyActorDefs,
   AppBskyActorProfile,
   AppBskyEmbedExternal,
+  AppBskyEmbedGallery,
   AppBskyEmbedImages,
   AppBskyEmbedRecord,
   AppBskyEmbedRecordWithMedia,
@@ -69,6 +70,30 @@ export function hydrateEmbedImages(
         };
       })
       .filter(Boolean) as AppBskyEmbedImages.ViewImage[],
+  });
+}
+
+export function hydrateEmbedGallery(
+  embed: AppBskyEmbedGallery.Main,
+  did: string,
+  cdn: string,
+): $Typed<AppBskyEmbedGallery.View> {
+  return asTyped({
+    $type: "app.bsky.embed.gallery#view" as const,
+    items: embed.items
+      .filter(AppBskyEmbedGallery.isImage)
+      .map((item) => {
+        const link = getHackyCIDFromRef(item.image.ref);
+        if (!link) return null;
+        return {
+          $type: "app.bsky.embed.gallery#viewImage" as const,
+          thumbnail: `https://${cdn}/img/feed_thumbnail/plain/${did}/${link}@jpeg`,
+          fullsize: `https://${cdn}/img/feed_fullsize/plain/${did}/${link}@jpeg`,
+          alt: item.alt || "",
+          aspectRatio: item.aspectRatio,
+        };
+      })
+      .filter(Boolean) as $Typed<AppBskyEmbedGallery.ViewImage>[],
   });
 }
 
@@ -164,6 +189,7 @@ function hydrateEmbedRecordWithMedia(
   embed: AppBskyEmbedRecordWithMedia.Main,
   mediaHydratedEmbed:
     | $Typed<AppBskyEmbedImages.View>
+    | $Typed<AppBskyEmbedGallery.View>
     | $Typed<AppBskyEmbedVideo.View>
     | $Typed<AppBskyEmbedExternal.View>,
   quotedPost: QueryResultData<typeof useQueryPost>,
@@ -190,6 +216,7 @@ function hydrateEmbedRecordWithMedia(
 
 type HydratedEmbedView =
   | $Typed<AppBskyEmbedImages.View>
+  | $Typed<AppBskyEmbedGallery.View>
   | $Typed<AppBskyEmbedExternal.View>
   | $Typed<AppBskyEmbedVideo.View>
   | $Typed<AppBskyEmbedRecord.View>
@@ -249,6 +276,8 @@ export function useHydratedEmbed(
     try {
       if (AppBskyEmbedImages.isMain(embed)) {
         return hydrateEmbedImages(embed, postAuthorDid, imgcdn);
+      } else if (AppBskyEmbedGallery.isMain(embed)) {
+        return hydrateEmbedGallery(embed, postAuthorDid, imgcdn);
       } else if (AppBskyEmbedExternal.isMain(embed)) {
         return hydrateEmbedExternal(embed, postAuthorDid, imgcdn);
       } else if (AppBskyEmbedVideo.isMain(embed)) {
@@ -264,12 +293,19 @@ export function useHydratedEmbed(
       } else if (AppBskyEmbedRecordWithMedia.isMain(embed)) {
         let hydratedMedia:
           | $Typed<AppBskyEmbedImages.View>
+          | $Typed<AppBskyEmbedGallery.View>
           | $Typed<AppBskyEmbedVideo.View>
           | $Typed<AppBskyEmbedExternal.View>
           | undefined;
 
         if (AppBskyEmbedImages.isMain(embed.media)) {
           hydratedMedia = hydrateEmbedImages(
+            embed.media,
+            postAuthorDid,
+            imgcdn,
+          );
+        } else if (AppBskyEmbedGallery.isMain(embed.media)) {
+          hydratedMedia = hydrateEmbedGallery(
             embed.media,
             postAuthorDid,
             imgcdn,
