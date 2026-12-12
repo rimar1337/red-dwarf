@@ -43,6 +43,7 @@ declare global {
   const IconMdiCommentOutline: typeof import('~icons/mdi/comment-outline.jsx').default
   const IconMdiElipsis: typeof import("~icons/mdi/elipsis.jsx").default
   const IconMdiGlobe: typeof import('~icons/mdi/globe.jsx').default
+  const IconMdiImagePlusOutline: typeof import('~icons/mdi/image-plus-outline.jsx').default
   const IconMdiLock: typeof import('~icons/mdi/lock.jsx').default
   const IconMdiMessageReplyTextOutline: typeof import('~icons/mdi/message-reply-text-outline.jsx').default
   const IconMdiMoreHoriz: typeof import('~icons/mdi/more-horiz.jsx').default

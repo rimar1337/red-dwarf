@@ -6,6 +6,8 @@ import {
 } from "@atproto/api";
 import { TID } from "@atproto/common-web";
 
+import { type HeldImage,LEGACY_IMAGES_MAX } from "./images";
+
 // backends: options transfer between them, expiry doesn't (v1 has none)
 // reddwarf-v1: public, multi-choice, never expires
 // tokimeki: public, single-choice, expires (1hr-7d)
@@ -37,7 +39,8 @@ export type PollDraft = {
   expiryCustom: boolean;
 };
 
-export type ComposerEmbedDraft = { kind: "poll"; poll: PollDraft };
+export type ComposerEmbedDraft =
+  { kind: "poll"; poll: PollDraft } | { kind: "images"; images: HeldImage[] };
 
 export type PollImageGenerator = (props: {
   a: string;
@@ -91,27 +94,68 @@ export async function prepareEmbed({
   generate: PollImageGenerator;
   rkey: string;
 }): Promise<PreparedEmbed> {
-  switch (draft.poll.backend) {
-    case "tokimeki":
-      return prepareTokimekiPoll({
-        agent,
-        authorDisplayName,
-        did: agent.assertDid,
-        draft: draft.poll,
-        generate,
-        rkey,
-      });
-    case "reddwarf-v1":
-      return preparePoll({
-        agent,
-        authorDisplayName,
-        did: agent.assertDid,
-        domain,
-        draft: draft.poll,
-        generate,
-        rkey,
-      });
+  switch (draft.kind) {
+    case "images":
+      return prepareImages({ agent, images: draft.images });
+    case "poll":
+      switch (draft.poll.backend) {
+        case "tokimeki":
+          return prepareTokimekiPoll({
+            agent,
+            authorDisplayName,
+            did: agent.assertDid,
+            draft: draft.poll,
+            generate,
+            rkey,
+          });
+        case "reddwarf-v1":
+          return preparePoll({
+            agent,
+            authorDisplayName,
+            did: agent.assertDid,
+            domain,
+            draft: draft.poll,
+            generate,
+            rkey,
+          });
+      }
   }
+}
+
+async function prepareImages({
+  agent,
+  images,
+}: {
+  agent: Agent;
+  images: HeldImage[];
+}): Promise<PreparedEmbed> {
+  const uploaded = [];
+  for (const image of images) {
+    const { data } = await agent.uploadBlob(image.blob, {
+      encoding: image.blob.type,
+    });
+    uploaded.push({
+      image: data.blob,
+      alt: image.alt,
+      aspectRatio: { width: image.width, height: image.height },
+    });
+  }
+  // <=4 stays on the legacy images embed so older clients render it;
+  // 5+ promotes to gallery (alt + aspectRatio required there)
+  if (uploaded.length <= LEGACY_IMAGES_MAX) {
+    return {
+      embed: { $type: "app.bsky.embed.images", images: uploaded },
+    } as PreparedEmbed;
+  }
+  return {
+    embed: {
+      $type: "app.bsky.embed.gallery",
+      items: uploaded.map((item) => ({
+        $type: "app.bsky.embed.gallery#image",
+        ...item,
+      })),
+    },
+  } as PreparedEmbed;
 }
 
 async function preparePoll({

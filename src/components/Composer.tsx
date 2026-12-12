@@ -4,6 +4,7 @@ import { useAtom } from "jotai";
 import { useEffect, useRef, useState } from "react";
 
 import { useAuth } from "~/providers/UnifiedAuthProvider";
+import { renderSnack } from "~/routes/__root";
 import { composerAtom, type ComposerState, imgCDNAtom } from "~/utils/atoms";
 import { getAvatarUrl } from "~/utils/useHydrated";
 import { useQueryPost, useQueryProfile } from "~/utils/useQuery";
@@ -16,6 +17,12 @@ import {
   isPollDraftValid,
   prepareEmbed,
 } from "./composer/embeds";
+import { ImageDraftEditor } from "./composer/ImageDraftEditor";
+import {
+  compressImageFile,
+  type HeldImage,
+  MAX_IMAGES,
+} from "./composer/images";
 import { PollDraftEditor } from "./composer/PollDraftEditor";
 import {
   defaultPostLanguage,
@@ -138,6 +145,145 @@ function ComposerDialog({
     }
   };
 
+  // empty images means no embed, not an empty images embed
+  function imagesEmbed(images: HeldImage[]): ComposerEmbedDraft | null {
+    return images.length > 0 ? { kind: "images", images } : null;
+  }
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const draftsRef = useRef(drafts);
+  useEffect(() => {
+    draftsRef.current = drafts;
+  });
+
+  async function handleFiles(files: File[]) {
+    const imageFiles = files.filter((file) => file.type.startsWith("image/"));
+    if (imageFiles.length === 0) return;
+
+    const active =
+      draftsRef.current.find((draft) => draft.id === activeId) ??
+      draftsRef.current[0];
+    if (active.embed?.kind === "poll") {
+      renderSnack({
+        title: "Remove the poll first",
+        description: "A post can have one embed.",
+      });
+      return;
+    }
+
+    const current = active.embed?.kind === "images" ? active.embed.images : [];
+    const room = MAX_IMAGES - current.length;
+    if (room <= 0) {
+      renderSnack({
+        title: "Too many images",
+        description: `Posts can have up to ${MAX_IMAGES} images.`,
+      });
+      return;
+    }
+
+    const accepted: File[] = [];
+    let sawGif = false;
+    for (const file of imageFiles) {
+      if (file.type === "image/gif") {
+        sawGif = true;
+        continue;
+      }
+      accepted.push(file);
+    }
+    if (sawGif) {
+      renderSnack({
+        title: "GIFs aren't supported yet",
+        description: "Convert it to MP4 or a still image.",
+      });
+    }
+    const batch = accepted.slice(0, room);
+    if (accepted.length > room) {
+      renderSnack({
+        title: "Too many images",
+        description: `Posts can have up to ${MAX_IMAGES} images.`,
+      });
+    }
+    if (batch.length === 0) return;
+
+    const placeholders: HeldImage[] = batch.map((file) => ({
+      id: TID.nextStr(),
+      blob: file,
+      previewUrl: URL.createObjectURL(file),
+      width: 0,
+      height: 0,
+      alt: "",
+      processing: true,
+    }));
+    updateDraft(active.id, {
+      embed: { kind: "images", images: [...current, ...placeholders] },
+    });
+
+    const currentImages = () => {
+      const draft = draftsRef.current.find((item) => item.id === active.id);
+      return draft?.embed?.kind === "images" ? draft.embed.images : null;
+    };
+
+    for (const [index, file] of batch.entries()) {
+      const placeholder = placeholders[index];
+      try {
+        const result = await compressImageFile(file);
+        const previewUrl = URL.createObjectURL(result.blob);
+        const stillThere = currentImages()?.some(
+          (image) => image.id === placeholder.id,
+        );
+        if (!stillThere) {
+          URL.revokeObjectURL(previewUrl);
+          continue;
+        }
+        setDrafts((prev) =>
+          prev.map((draft) =>
+            draft.id === active.id && draft.embed?.kind === "images"
+              ? {
+                  ...draft,
+                  embed: {
+                    kind: "images" as const,
+                    images: draft.embed.images.map((image) =>
+                      image.id === placeholder.id
+                        ? {
+                            ...image,
+                            blob: result.blob,
+                            previewUrl,
+                            width: result.width,
+                            height: result.height,
+                            processing: false,
+                          }
+                        : image,
+                    ),
+                  },
+                }
+              : draft,
+          ),
+        );
+        URL.revokeObjectURL(placeholder.previewUrl);
+      } catch (e: any) {
+        URL.revokeObjectURL(placeholder.previewUrl);
+        setDrafts((prev) =>
+          prev.map((draft) =>
+            draft.id === active.id && draft.embed?.kind === "images"
+              ? {
+                  ...draft,
+                  embed: imagesEmbed(
+                    draft.embed.images.filter(
+                      (image) => image.id !== placeholder.id,
+                    ),
+                  ),
+                }
+              : draft,
+          ),
+        );
+        renderSnack({
+          title: "Couldn't add image",
+          description: e?.message || "That image couldn't be read.",
+        });
+      }
+    }
+  }
+
   const graphemes = (text: string) => new RichText({ text }).graphemeLength;
 
   const hasContent = drafts.some(
@@ -146,7 +292,10 @@ function ComposerDialog({
   const hasInvalidDraft = drafts.some(
     (draft) =>
       graphemes(draft.text) > MAX_POST_GRAPHEMES ||
-      (draft.embed !== null && !isPollDraftValid(draft.embed.poll)),
+      (draft.embed?.kind === "poll" && !isPollDraftValid(draft.embed.poll)) ||
+      (draft.embed?.kind === "images" &&
+        (draft.embed.images.length === 0 ||
+          draft.embed.images.some((image) => image.processing))),
   );
   const activeCharsLeft = MAX_POST_GRAPHEMES - graphemes(activeDraft.text);
 
@@ -420,6 +569,21 @@ function ComposerDialog({
               <div className="flex items-center gap-1">
                 <button
                   type="button"
+                  aria-label="Add images"
+                  title="Add images"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={
+                    posting ||
+                    isPollOpen ||
+                    (activeDraft.embed?.kind === "images" &&
+                      activeDraft.embed.images.length >= MAX_IMAGES)
+                  }
+                  className={toolButton(activeDraft.embed?.kind === "images")}
+                >
+                  <IconMdiImagePlusOutline className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
                   aria-label={isPollOpen ? "Remove poll" : "Add poll"}
                   title={isPollOpen ? "Remove poll" : "Add poll"}
                   onClick={() =>
@@ -429,7 +593,7 @@ function ComposerDialog({
                         : { kind: "poll", poll: emptyPollDraft() },
                     })
                   }
-                  disabled={posting}
+                  disabled={posting || activeDraft.embed?.kind === "images"}
                   className={toolButton(isPollOpen)}
                 >
                   {isPollOpen ? (
@@ -491,7 +655,37 @@ function ComposerDialog({
             </span>
           </div>
         ) : (
-          <div className="pb-2">
+          <div
+            className="pb-2"
+            onDragOver={(e) => {
+              if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              void handleFiles([...e.dataTransfer.files]);
+            }}
+            onPaste={(e) => {
+              const images = [...e.clipboardData.items]
+                .filter((item) => item.type.startsWith("image/"))
+                .map((item) => item.getAsFile())
+                .filter((file): file is File => file !== null);
+              if (images.length > 0) {
+                e.preventDefault();
+                void handleFiles(images);
+              }
+            }}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files) void handleFiles([...e.target.files]);
+                e.target.value = "";
+              }}
+            />
             {isReply &&
               (isParentLoading ? (
                 <div className="animate-pulse px-4 pb-2 text-sm text-gray-500">
@@ -512,6 +706,8 @@ function ComposerDialog({
               const isLast = index === drafts.length - 1;
               const draftPoll =
                 draft.embed?.kind === "poll" ? draft.embed.poll : null;
+              const draftImages =
+                draft.embed?.kind === "images" ? draft.embed.images : null;
 
               return (
                 <div
@@ -587,6 +783,20 @@ function ComposerDialog({
                             readOnly
                           />
                         ) : null}
+                      </div>
+                    )}
+
+                    {draftImages && (
+                      <div className="mb-2">
+                        <ImageDraftEditor
+                          images={draftImages}
+                          onChange={(images) =>
+                            updateDraft(draft.id, {
+                              embed: imagesEmbed(images),
+                            })
+                          }
+                          disabled={posting}
+                        />
                       </div>
                     )}
 
