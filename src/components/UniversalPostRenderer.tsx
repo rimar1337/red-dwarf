@@ -91,6 +91,7 @@ export interface UniversalPostRendererATURILoaderProps {
   filterMustHaveMedia?: boolean;
   filterMustBeReply?: boolean;
   readOnly?: boolean;
+  onQuoteClose?: () => void;
 }
 
 export function UniversalPostRendererATURILoader({
@@ -111,6 +112,7 @@ export function UniversalPostRendererATURILoader({
   lightboxCallback,
   maxReplies,
   isQuote,
+  onQuoteClose,
   filterNoReplies,
   filterMustHaveMedia,
   filterMustBeReply,
@@ -137,6 +139,7 @@ export function UniversalPostRendererATURILoader({
         lightboxCallback={lightboxCallback}
         maxReplies={maxReplies}
         isQuote={isQuote}
+        onQuoteClose={onQuoteClose}
         filterNoReplies={filterNoReplies}
         filterMustHaveMedia={filterMustHaveMedia}
         filterMustBeReply={filterMustBeReply}
@@ -163,6 +166,7 @@ export function UniversalPostRendererATURILoader({
       lightboxCallback={lightboxCallback}
       maxReplies={maxReplies}
       isQuote={isQuote}
+      onQuoteClose={onQuoteClose}
       filterNoReplies={filterNoReplies}
       filterMustHaveMedia={filterMustHaveMedia}
       filterMustBeReply={filterMustBeReply}
@@ -196,6 +200,7 @@ export function UniversalPostRendererATURILoader_AppView({
   lightboxCallback,
   maxReplies,
   isQuote,
+  onQuoteClose,
   filterNoReplies,
   filterMustHaveMedia,
   filterMustBeReply,
@@ -251,6 +256,7 @@ export function UniversalPostRendererATURILoader_AppView({
         lightboxCallback={lightboxCallback}
         maxReplies={maxReplies}
         isQuote={isQuote}
+        onQuoteClose={onQuoteClose}
         filterNoReplies={filterNoReplies}
         filterMustHaveMedia={filterMustHaveMedia}
         filterMustBeReply={filterMustBeReply}
@@ -366,6 +372,7 @@ export function UniversalPostRendererATURILoader_AppView({
         lightboxCallback={lightboxCallback}
         maxReplies={maxReplies}
         isQuote={isQuote}
+        onQuoteClose={onQuoteClose}
         constellationLinks={{}}
         readOnly={readOnly}
       />
@@ -411,6 +418,7 @@ export function UniversalPostRendererATURILoader_Microcosm({
   lightboxCallback,
   maxReplies,
   isQuote,
+  onQuoteClose,
   filterNoReplies,
   filterMustHaveMedia,
   filterMustBeReply,
@@ -559,6 +567,15 @@ export function UniversalPostRendererATURILoader_Microcosm({
               <div className="flex flex-row flex-1 gap-2 rounded-lg bg-gray-200 dark:bg-gray-800 items-center">
                 <IconMaterialSymbolsScanDeleteOutline />
                 <span>Missing {isQuote ? "Quoted" : ""} Post</span>
+                {isQuote && onQuoteClose ? (
+                  <HitSlopButton
+                    aria-label="Remove quote"
+                    onClick={() => onQuoteClose()}
+                    className="pointer-events-auto"
+                  >
+                    <IconMdiClose className="h-4 w-4" />
+                  </HitSlopButton>
+                ) : null}
               </div>
             </div>
           </div>
@@ -623,6 +640,7 @@ export function UniversalPostRendererATURILoader_Microcosm({
         lightboxCallback={lightboxCallback}
         maxReplies={maxReplies}
         isQuote={isQuote}
+        onQuoteClose={onQuoteClose}
         filterNoReplies={filterNoReplies}
         filterMustHaveMedia={filterMustHaveMedia}
         filterMustBeReply={filterMustBeReply}
@@ -951,6 +969,7 @@ export function UniversalPostRendererRawRecordShim({
   lightboxCallback,
   maxReplies,
   isQuote,
+  onQuoteClose,
   filterNoReplies,
   filterMustHaveMedia,
   filterMustBeReply,
@@ -983,6 +1002,7 @@ export function UniversalPostRendererRawRecordShim({
   filterMustHaveMedia?: boolean;
   filterMustBeReply?: boolean;
   readOnly?: boolean;
+  onQuoteClose?: () => void;
 }) {
   const navigate = useNavigate();
 
@@ -1164,6 +1184,7 @@ export function UniversalPostRendererRawRecordShim({
         lightboxCallback={lightboxCallback}
         maxReplies={maxReplies}
         isQuote={isQuote}
+        onQuoteClose={onQuoteClose}
         constellationLinks={links}
         readOnly={readOnly}
       />
@@ -1178,6 +1199,7 @@ export function UniversalPostRenderer({
   onProfileClick,
   expanded,
   isQuote,
+  onQuoteClose,
   extraOptionalItemInfo,
   bottomReplyLine,
   topReplyLine,
@@ -1206,6 +1228,7 @@ export function UniversalPostRenderer({
   onProfileClick?: (e: React.MouseEvent) => void;
   expanded?: boolean;
   isQuote?: boolean;
+  onQuoteClose?: () => void;
   extraOptionalItemInfo?: AppBskyFeedDefs.FeedViewPost;
   bottomReplyLine?: boolean;
   topReplyLine?: boolean;
@@ -2058,6 +2081,15 @@ export function UniversalPostRenderer({
                 >
                   · {shortTimeAgo(post.indexedAt)}
                 </span>
+                {isQuote && onQuoteClose ? (
+                  <HitSlopButton
+                    aria-label="Remove quote"
+                    onClick={() => onQuoteClose()}
+                    className="pointer-events-auto ml-2 flex items-center text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                  >
+                    <IconMdiClose className="h-4 w-4" />
+                  </HitSlopButton>
+                ) : null}
               </div>
             </div>
             {/* <ModerationInner subject={post.author.did} /> */}
@@ -2187,6 +2219,7 @@ export function UniversalPostRenderer({
                     nopics={nopics}
                     lightboxCallback={lightboxCallback}
                     constellationLinks={constellationLinks}
+                    inert={!!onQuoteClose}
                     referral={[...(referral || []), "im upr!"]}
                   />
                 ) : null}

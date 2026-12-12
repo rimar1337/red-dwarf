@@ -63,6 +63,7 @@ export function PostEmbeds({
   lightboxCallback,
   constellationLinks,
   redactedLoading,
+  inert,
 }: {
   embed?: Embed;
   moderation?: ModerationDecision;
@@ -77,6 +78,8 @@ export function PostEmbeds({
   constellationLinks?: any;
   redactedLoading?: boolean;
   referral?: string[];
+  // inert embeds (composer quote preview): no navigation/lightbox, gallery still scrolls
+  inert?: boolean;
 }) {
   function setLightboxIndex(number: number) {
     navigate({
@@ -126,6 +129,7 @@ export function PostEmbeds({
           lightboxCallback={lightboxCallback}
           constellationLinks={constellationLinks}
           redactedLoading={redactedLoading}
+          inert={inert}
         />
         <div style={{ height: 12 }} />
         <div
@@ -367,7 +371,7 @@ export function PostEmbeds({
               // borderRadius: 12,
               //overflow: "hidden",
             }}
-            className={`overflow-x-auto overflow-y-hidden scrollbar-none  ${viewContext === PostEmbedViewContext.Quote ? "h-47.5 sm:h-55" : "h-65 sm:h-75"}`}
+            className={`overflow-x-auto overflow-y-hidden scrollbar-none  ${viewContext === PostEmbedViewContext.Quote ? "h-47.5 sm:h-55" : "h-65 sm:h-75"} ${inert ? "pointer-events-auto" : ""}`}
           >
             <div className="tailwind-cache-stimulator hidden opacity-0 absolute h-65 sm:h-75" />
             <div className="tailwind-cache-stimulator hidden opacity-0 absolute h-47.5 sm:h-55" />
@@ -416,6 +420,7 @@ export function PostEmbeds({
                       }}
                       onClick={(e) => {
                         e.stopPropagation();
+                        if (inert) return;
                         setLightboxIndex(i);
                       }}
                     />

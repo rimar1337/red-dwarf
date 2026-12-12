@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { useAuth } from "~/providers/UnifiedAuthProvider";
 import { lycanURLAtom } from "~/utils/atoms";
+import { findPostLink, isKnownBskyHost } from "~/utils/postUrl";
 import type { TypeaheadActor } from "~/utils/typeahead";
 import { useActorTypeahead, useQueryLycanStatus } from "~/utils/useQuery";
 
@@ -265,24 +266,21 @@ function handleImport({
   // 1. Check if it’s a URL
   try {
     const url = new URL(trimmed);
-    const knownHosts = [
-      "bsky.app",
-      "social.daniela.lol",
-      "deer.social",
-      "reddwarf.whey.party",
-      "reddwarf.app",
-      "main.bsky.dev",
-      "catsky.social",
-      "blacksky.community",
-      "red-dwarf-social-app.whey.party",
-      "zeppelin.social",
-    ];
-    if (knownHosts.includes(url.hostname)) {
+    if (isKnownBskyHost(url.hostname)) {
       // parse path to get URI or handle
       const path = decodeURIComponent(url.pathname.slice(1)); // remove leading /
       console.log("BSky URL path:", path);
       navigate({
         to: `/${path}`,
+      });
+      return;
+    }
+    const postLink = findPostLink(trimmed);
+    if (postLink) {
+      navigate({
+        to: "/profile/$did/post/$rkey",
+        params: { did: postLink.segment, rkey: postLink.rkey },
+        resetScroll: false,
       });
       return;
     }

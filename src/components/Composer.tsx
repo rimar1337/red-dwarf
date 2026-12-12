@@ -1,13 +1,24 @@
 import { AppBskyRichtextFacet, AtUri, RichText } from "@atproto/api";
 import { TID } from "@atproto/common-web";
-import { useAtom } from "jotai";
-import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAtom, useStore } from "jotai";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "~/providers/UnifiedAuthProvider";
 import { renderSnack } from "~/routes/__root";
-import { composerAtom, type ComposerState, imgCDNAtom } from "~/utils/atoms";
+import {
+  composerAtom,
+  type ComposerState,
+  imgCDNAtom,
+  slingshotURLAtom,
+} from "~/utils/atoms";
+import { findPostLink } from "~/utils/postUrl";
 import { getAvatarUrl } from "~/utils/useHydrated";
-import { useQueryPost, useQueryProfile } from "~/utils/useQuery";
+import {
+  constructFastAVIdentityQuery,
+  useQueryPost,
+  useQueryProfile,
+} from "~/utils/useQuery";
 
 import { ActionSheetItem, ModalSheet } from "./ActionSheet";
 import { Button } from "./Button";
@@ -51,14 +62,31 @@ export function Composer() {
 
   if (composerState.kind === "closed") return null;
 
+  // no kind key: closing unmounts us, and in-dialog root<->quote transitions must keep drafts
   return (
     <ComposerDialog
-      key={composerState.kind}
       state={composerState}
       onClose={() => setComposerState({ kind: "closed" })}
     />
   );
 }
+
+const QuotePreview = memo(function QuotePreview({
+  atUri,
+  onQuoteClose,
+}: {
+  atUri: string;
+  onQuoteClose: () => void;
+}) {
+  return (
+    <UniversalPostRendererATURILoader
+      atUri={atUri}
+      isQuote
+      readOnly
+      onQuoteClose={onQuoteClose}
+    />
+  );
+});
 
 function ComposerDialog({
   onClose,
@@ -91,6 +119,13 @@ function ComposerDialog({
   const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
   const [threadgateSheetOpen, setThreadgateSheetOpen] = useState(false);
 
+  const queryClient = useQueryClient();
+  const store = useStore();
+  const [, setComposerState] = useAtom(composerAtom);
+  const handleQuoteClose = useCallback(() => {
+    setComposerState({ kind: "root" });
+  }, [setComposerState]);
+  const [slingshotUrl] = useAtom(slingshotURLAtom);
   const [imgcdn] = useAtom(imgCDNAtom);
   const { data: myProfile } = useQueryProfile(
     agent?.assertDid
@@ -282,6 +317,40 @@ function ComposerDialog({
         });
       }
     }
+  }
+
+  async function handlePasteText(
+    e: React.ClipboardEvent<HTMLTextAreaElement>,
+    draftIndex: number,
+  ) {
+    if (posting || state.kind !== "root" || draftIndex !== 0) return;
+    if (
+      [...e.clipboardData.items].some((item) => item.type.startsWith("image/"))
+    )
+      return;
+    const link = findPostLink(e.clipboardData.getData("text/plain"));
+    if (!link) return;
+    let did = link.segment;
+    if (!did.startsWith("did:")) {
+      try {
+        const identity = await queryClient.fetchQuery(
+          constructFastAVIdentityQuery(link.segment, slingshotUrl, queryClient),
+        );
+        if (!identity?.did) throw new Error("unresolved");
+        did = identity.did;
+      } catch {
+        renderSnack({
+          title: "Couldn't quote that post",
+          description: "That profile couldn't be resolved.",
+        });
+        return;
+      }
+    }
+    if (store.get(composerAtom).kind !== "root") return;
+    setComposerState({
+      kind: "quote",
+      subject: `at://${did}/app.bsky.feed.post/${link.rkey}`,
+    });
   }
 
   const graphemes = (text: string) => new RichText({ text }).graphemeLength;
@@ -751,6 +820,9 @@ function ComposerDialog({
                         onChange={(e) =>
                           updateDraft(draft.id, { text: e.target.value })
                         }
+                        onPaste={(e) => {
+                          void handlePasteText(e, index);
+                        }}
                         disabled={posting}
                         autoFocus={draft.id === activeId}
                       />
@@ -769,22 +841,6 @@ function ComposerDialog({
                         </button>
                       )}
                     </div>
-
-                    {index === 0 && isQuote && (
-                      <div className="mb-2 overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
-                        {isParentLoading ? (
-                          <div className="animate-pulse p-4 text-sm text-gray-500">
-                            Loading parent post...
-                          </div>
-                        ) : parentUri ? (
-                          <UniversalPostRendererATURILoader
-                            atUri={parentUri}
-                            isQuote
-                            readOnly
-                          />
-                        ) : null}
-                      </div>
-                    )}
 
                     {draftImages && (
                       <div className="mb-2">
@@ -814,6 +870,21 @@ function ComposerDialog({
                           }
                           disabled={posting}
                         />
+                      </div>
+                    )}
+
+                    {index === 0 && isQuote && (
+                      <div className="pointer-events-none mb-2 overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
+                        {isParentLoading ? (
+                          <div className="animate-pulse p-4 text-sm text-gray-500">
+                            Loading parent post...
+                          </div>
+                        ) : parentUri ? (
+                          <QuotePreview
+                            atUri={parentUri}
+                            onQuoteClose={handleQuoteClose}
+                          />
+                        ) : null}
                       </div>
                     )}
                   </div>
