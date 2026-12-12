@@ -138,6 +138,7 @@ function hydrateEmbedRecord(
   quotedProfile: QueryResultData<typeof useQueryProfile>,
   quotedIdentity: QueryResultData<typeof useQueryIdentity>,
   cdn: string,
+  videocdn: string,
 ): $Typed<AppBskyEmbedRecord.View> | undefined {
   // if (!quotedPost || !quotedProfile || !quotedIdentity) {
   //   return undefined;
@@ -169,6 +170,23 @@ function hydrateEmbedRecord(
     labels: [],
   });
 
+  const quotedEmbed = quotedPost.value.embed;
+  const hydratedQuotedEmbed:
+    | $Typed<AppBskyEmbedImages.View>
+    | $Typed<AppBskyEmbedGallery.View>
+    | $Typed<AppBskyEmbedVideo.View>
+    | $Typed<AppBskyEmbedExternal.View>
+    | undefined =
+    quotedEmbed && AppBskyEmbedImages.isMain(quotedEmbed)
+      ? hydrateEmbedImages(quotedEmbed, quotedIdentity.did, cdn)
+      : quotedEmbed && AppBskyEmbedGallery.isMain(quotedEmbed)
+        ? hydrateEmbedGallery(quotedEmbed, quotedIdentity.did, cdn)
+        : quotedEmbed && AppBskyEmbedVideo.isMain(quotedEmbed)
+          ? hydrateEmbedVideo(quotedEmbed, quotedIdentity.did, videocdn)
+          : quotedEmbed && AppBskyEmbedExternal.isMain(quotedEmbed)
+            ? hydrateEmbedExternal(quotedEmbed, quotedIdentity.did, cdn)
+            : undefined;
+
   const viewRecord: $Typed<AppBskyEmbedRecord.ViewRecord> = asTyped({
     $type: "app.bsky.embed.record#viewRecord" as const,
     uri: quotedPost.uri,
@@ -176,7 +194,7 @@ function hydrateEmbedRecord(
     author,
     value: quotedPost.value,
     indexedAt: quotedPost.value.createdAt,
-    embeds: quotedPost.value.embed ? [quotedPost.value.embed] : undefined,
+    embeds: hydratedQuotedEmbed ? [hydratedQuotedEmbed] : undefined,
   });
 
   return asTyped({
@@ -196,6 +214,7 @@ function hydrateEmbedRecordWithMedia(
   quotedProfile: QueryResultData<typeof useQueryProfile>,
   quotedIdentity: QueryResultData<typeof useQueryIdentity>,
   cdn: string,
+  videocdn: string,
 ): $Typed<AppBskyEmbedRecordWithMedia.View> | undefined {
   const hydratedRecord = hydrateEmbedRecord(
     embed.record,
@@ -203,6 +222,7 @@ function hydrateEmbedRecordWithMedia(
     quotedProfile,
     quotedIdentity,
     cdn,
+    videocdn,
   );
 
   if (!hydratedRecord) return undefined;
@@ -289,6 +309,7 @@ export function useHydratedEmbed(
           quotedProfile,
           queryidentityresult?.data,
           imgcdn,
+          videocdn,
         );
       } else if (AppBskyEmbedRecordWithMedia.isMain(embed)) {
         let hydratedMedia:
@@ -332,6 +353,7 @@ export function useHydratedEmbed(
             quotedProfile,
             queryidentityresult?.data,
             imgcdn,
+            videocdn,
           );
         }
       }
