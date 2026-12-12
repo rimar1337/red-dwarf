@@ -432,7 +432,11 @@ function ComposerDialog({
                   disabled={posting}
                   className={toolButton(isPollOpen)}
                 >
-                  <IconMdiPoll className="h-5 w-5" />
+                  {isPollOpen ? (
+                    <IconMdiBallot className="h-5 w-5" />
+                  ) : (
+                    <IconMdiBallotOutline className="h-5 w-5" />
+                  )}
                 </button>
                 <button
                   type="button"

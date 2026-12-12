@@ -27,6 +27,8 @@ declare global {
   const IconMaterialSymbolsTag: typeof import('~icons/material-symbols/tag.jsx').default
   const IconMdiAccountCircle: typeof import("~icons/mdi/account-circle.jsx").default
   const IconMdiAccountPlus: typeof import("~icons/mdi/account-plus.jsx").default
+  const IconMdiBallot: typeof import('~icons/mdi/ballot.jsx').default
+  const IconMdiBallotOutline: typeof import('~icons/mdi/ballot-outline.jsx').default
   const IconMdiBookmark: typeof import('~icons/mdi/bookmark.jsx').default
   const IconMdiBookmarkOutline: typeof import('~icons/mdi/bookmark-outline.jsx').default
   const IconMdiCardsHeart: typeof import('~icons/mdi/cards-heart.jsx').default
