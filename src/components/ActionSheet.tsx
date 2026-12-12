@@ -151,7 +151,7 @@ function useSheetDrag(open: boolean, close: () => void, enabled: boolean) {
       onPointerCancel: onPointerEnd,
       onClick: (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (movedBy.current > 8) return;
+        if (!enabled || movedBy.current > 8) return;
         close();
       },
     },
@@ -235,6 +235,7 @@ function BottomSheet({
           }}
           onPointerDownOutside={(e) => e.preventDefault()}
           onInteractOutside={(e) => e.preventDefault()}
+          onFocusOutside={(e) => e.preventDefault()}
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
         >

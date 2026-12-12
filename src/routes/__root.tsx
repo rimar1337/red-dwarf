@@ -15,6 +15,7 @@ import {
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import { useAtom } from "jotai";
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { toast as sonnerToast } from "sonner";
 import { Toaster } from "sonner";
 
@@ -139,13 +140,16 @@ function RootComponent() {
 }
 
 export function AppToaster() {
-  return (
+  // portal to body: inside the app tree its stacking context loses to
+  // modal sheet overlays (also portal'd to body at z-50)
+  return createPortal(
     <Toaster
       position="bottom-center"
       toastOptions={{
         duration: 4000,
       }}
-    />
+    />,
+    document.body,
   );
 }
 
@@ -211,7 +215,11 @@ function Snack(props: ToastProps) {
               dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700
               focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-300 dark:focus:ring-gray-700
             "
-            onClick={() => {
+            onPointerDown={(e) => {
+              e.stopPropagation();
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
               button.onClick();
               sonnerToast.dismiss(id);
             }}
@@ -222,7 +230,11 @@ function Snack(props: ToastProps) {
       ) : null}
       <button
         className=" ml-4"
-        onClick={() => {
+        onPointerDown={(e) => {
+          e.stopPropagation();
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
           sonnerToast.dismiss(id);
         }}
       >
