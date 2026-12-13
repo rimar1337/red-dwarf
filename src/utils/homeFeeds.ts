@@ -28,7 +28,11 @@ export function useHomeFeeds() {
   const isRestoring = quickAuth ? status === "loading" : false;
   const authed = !!agent?.did;
 
-  const identity = useQueryIdentity(isRestoring ? undefined : agent?.did).data;
+  // identity resolves by DID without auth, so start it for the account
+  // being restored instead of waiting for the agent to come back
+  const identityDid =
+    agent?.did ?? (isRestoring ? (quickAuth ?? undefined) : undefined);
+  const identity = useQueryIdentity(identityDid).data;
   const prefsQuery = useQueryPreferences({
     agent: isRestoring ? undefined : (agent ?? undefined),
     pdsUrl: isRestoring ? undefined : identity?.pds,
@@ -50,13 +54,19 @@ export function useHomeFeeds() {
   const availableFeeds = pinnedFeeds.length > 0 ? pinnedFeeds : DEFAULT_FEEDS;
   const feeds = loaded ? availableFeeds : [];
 
-  const accountKey = agent?.did ?? UNAUTHED_ACCOUNT;
+  const accountKey = agent?.did ?? quickAuth ?? UNAUTHED_ACCOUNT;
   const [selection, setSelection] = useAtom(homeFeedSelectionAtom);
   const stored = selection[accountKey];
-  const selectedFeedUri =
+  const confirmedFeedUri =
     feeds.find((feed) => feed.value === stored)?.value ??
     feeds[0]?.value ??
     null;
+  // the persisted selection is known synchronously for the account
+  // being restored, before prefs confirm the feed list; it is the
+  // provisional selection until then (prefs still gate feed mounting,
+  // so a stale provisional selection never mounts a feed by itself)
+  const selectedFeedUri =
+    confirmedFeedUri ?? (loaded ? null : (stored ?? null));
 
   const setSelectedFeedUri = (uri: string) => {
     setSelection((current) => ({ ...current, [accountKey]: uri }));

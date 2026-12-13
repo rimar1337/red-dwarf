@@ -16,7 +16,7 @@ import { localStoragePersister, queryClient } from "./utils/queryClient.ts";
 
 //initAtomToCssVar(hueAtom, "--tw-gray-hue")
 
-persistQueryClient({
+const [, persisterRestored] = persistQueryClient({
   queryClient,
   persister: localStoragePersister,
   dehydrateOptions: {
@@ -48,19 +48,23 @@ declare module "@tanstack/react-router" {
   }
 }
 
-// Render the app
+// Render the app once the persisted query cache has hydrated, so the
+// first mount reads cache instead of racing it and refetching blank
 const rootElement = document.getElementById("app");
 if (rootElement && !rootElement.innerHTML) {
-  const root = ReactDOM.createRoot(rootElement);
-  root.render(
-    // double queries annoys me
-    // <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <ScrollTopWatcher />
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-    // </StrictMode>
-  );
+  const renderApp = () => {
+    const root = ReactDOM.createRoot(rootElement);
+    root.render(
+      // double queries annoys me
+      // <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <ScrollTopWatcher />
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+      // </StrictMode>
+    );
+  };
+  persisterRestored.then(renderApp, renderApp);
 }
 
 // If you want to start measuring performance in your app, pass a function

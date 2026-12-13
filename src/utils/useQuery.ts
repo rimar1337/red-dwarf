@@ -802,6 +802,7 @@ export function constructPreferencesQuery(
       // todo, i just gave it real types (atproto api types) so theres gonna be a bunch of errors so pls fix thx
       return (await res.json()) as ATPAPI.AppBskyActorGetPreferences.OutputSchema;
     },
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }
 export function useQueryPreferences(options: {
