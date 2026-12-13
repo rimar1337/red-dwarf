@@ -4,6 +4,7 @@ import { useAtom } from "jotai";
 import React from "react";
 
 import { Header } from "~/components/Header";
+import { LoadMore } from "~/components/LoadMore";
 import { UniversalPostRendererATURILoader } from "~/components/UniversalPostRenderer";
 import { constellationURLAtom } from "~/utils/atoms";
 import {
@@ -151,15 +152,12 @@ function RouteComponent() {
         <UniversalPostRendererATURILoader key={m} atUri={m} />
       ))}
 
-      {hasNextPage && (
-        <button
-          onClick={() => fetchNextPage()}
-          disabled={isFetchingNextPage}
-          className="w-[calc(100%-2rem)] mx-4 my-4 px-4 py-2 bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 font-semibold disabled:opacity-50"
-        >
-          {isFetchingNextPage ? "Loading..." : "Load More"}
-        </button>
-      )}
+      <LoadMore
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        isError={isErrorWithMedia || isErrorWithoutMedia}
+        onLoadMore={() => fetchNextPage()}
+      />
     </>
   );
 }

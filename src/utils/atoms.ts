@@ -207,6 +207,11 @@ export const enableLighterDarkAtom = atomWithStorage<boolean>(
   true,
 );
 
+export const autoLoadNextPageAtom = atomWithStorage<boolean>(
+  "autoLoadNextPage",
+  true,
+);
+
 // polls state
 
 export type PollVoteStatus = "pending" | "confirmed";

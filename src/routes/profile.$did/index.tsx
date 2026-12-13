@@ -11,6 +11,7 @@ import {
 } from "~/../policy";
 import defaultpfp from "~/../public/defaultpfp.png";
 import { Header } from "~/components/Header";
+import { LoadMore } from "~/components/LoadMore";
 import { ProfileActionsMenu } from "~/components/ProfileActionsMenu";
 import { ProfileEditDialog } from "~/components/ProfileEditDialog";
 import { ProfileLinks } from "~/components/ProfileLinks";
@@ -624,6 +625,7 @@ function PostsTab({ did }: { did: string }) {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isError,
     isLoading: arePostsLoading,
   } = useInfiniteQueryAuthorFeed(resolvedDid, identity?.pds);
 
@@ -695,17 +697,13 @@ function PostsTab({ did }: { did: string }) {
       {arePostsLoading && posts.length === 0 && (
         <div className="p-4 text-center text-gray-500">Loading posts...</div>
       )}
-      {isFetchingNextPage && (
-        <div className="p-4 text-center text-gray-500">Loading more...</div>
-      )}
-      {hasNextPage && !isFetchingNextPage && (
-        <button
-          onClick={() => fetchNextPage()}
-          className="w-[calc(100%-2rem)] mx-4 my-4 px-4 py-2 bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 font-semibold"
-        >
-          Load More Posts
-        </button>
-      )}
+      <LoadMore
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        isError={isError}
+        onLoadMore={() => fetchNextPage()}
+        label="Posts"
+      />
       {posts.length === 0 && !arePostsLoading && (
         <div className="p-4 text-center text-gray-500">No posts found.</div>
       )}
@@ -728,6 +726,7 @@ function RepostsTab({ did }: { did: string }) {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isError,
     isLoading: arePostsLoading,
   } = useInfiniteQueryAuthorFeed(
     resolvedDid,
@@ -772,17 +771,13 @@ function RepostsTab({ did }: { did: string }) {
       {arePostsLoading && reposts.length === 0 && (
         <div className="p-4 text-center text-gray-500">Loading posts...</div>
       )}
-      {isFetchingNextPage && (
-        <div className="p-4 text-center text-gray-500">Loading more...</div>
-      )}
-      {hasNextPage && !isFetchingNextPage && (
-        <button
-          onClick={() => fetchNextPage()}
-          className="w-[calc(100%-2rem)] mx-4 my-4 px-4 py-2 bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 font-semibold"
-        >
-          Load More Posts
-        </button>
-      )}
+      <LoadMore
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        isError={isError}
+        onLoadMore={() => fetchNextPage()}
+        label="Posts"
+      />
       {reposts.length === 0 && !arePostsLoading && (
         <div className="p-4 text-center text-gray-500">No posts found.</div>
       )}
@@ -805,6 +800,7 @@ function FeedsTab({ did }: { did: string }) {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isError,
     isLoading: arePostsLoading,
   } = useInfiniteQueryAuthorFeed(
     resolvedDid,
@@ -835,17 +831,13 @@ function FeedsTab({ did }: { did: string }) {
       {arePostsLoading && feeds.length === 0 && (
         <div className="p-4 text-center text-gray-500">Loading feeds...</div>
       )}
-      {isFetchingNextPage && (
-        <div className="p-4 text-center text-gray-500">Loading more...</div>
-      )}
-      {hasNextPage && !isFetchingNextPage && (
-        <button
-          onClick={() => fetchNextPage()}
-          className="w-[calc(100%-2rem)] mx-4 my-4 px-4 py-2 bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 font-semibold"
-        >
-          Load More Feeds
-        </button>
-      )}
+      <LoadMore
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        isError={isError}
+        onLoadMore={() => fetchNextPage()}
+        label="Feeds"
+      />
       {feeds.length === 0 && !arePostsLoading && (
         <div className="p-4 text-center text-gray-500">No feeds found.</div>
       )}
@@ -1044,6 +1036,7 @@ function ListsTab({ did }: { did: string }) {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isError,
     isLoading: arePostsLoading,
   } = useInfiniteQueryAuthorFeed(
     resolvedDid,
@@ -1076,17 +1069,13 @@ function ListsTab({ did }: { did: string }) {
       {arePostsLoading && feeds.length === 0 && (
         <div className="p-4 text-center text-gray-500">Loading lists...</div>
       )}
-      {isFetchingNextPage && (
-        <div className="p-4 text-center text-gray-500">Loading more...</div>
-      )}
-      {hasNextPage && !isFetchingNextPage && (
-        <button
-          onClick={() => fetchNextPage()}
-          className="w-[calc(100%-2rem)] mx-4 my-4 px-4 py-2 bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 font-semibold"
-        >
-          Load More Lists
-        </button>
-      )}
+      <LoadMore
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        isError={isError}
+        onLoadMore={() => fetchNextPage()}
+        label="Lists"
+      />
       {feeds.length === 0 && !arePostsLoading && (
         <div className="p-4 text-center text-gray-500">No lists found.</div>
       )}
@@ -1109,6 +1098,7 @@ function SelfLikesTab({ did }: { did: string }) {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isError,
     isLoading: arePostsLoading,
   } = useInfiniteQueryAuthorFeed(
     resolvedDid,
@@ -1169,17 +1159,13 @@ function SelfLikesTab({ did }: { did: string }) {
       {arePostsLoading && likes.length === 0 && (
         <div className="p-4 text-center text-gray-500">Loading likes...</div>
       )}
-      {isFetchingNextPage && (
-        <div className="p-4 text-center text-gray-500">Loading more...</div>
-      )}
-      {hasNextPage && !isFetchingNextPage && (
-        <button
-          onClick={() => fetchNextPage()}
-          className="w-[calc(100%-2rem)] mx-4 my-4 px-4 py-2 bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 font-semibold"
-        >
-          Load More Likes
-        </button>
-      )}
+      <LoadMore
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        isError={isError}
+        onLoadMore={() => fetchNextPage()}
+        label="Likes"
+      />
       {likes.length === 0 && !arePostsLoading && (
         <div className="p-4 text-center text-gray-500">No likes found.</div>
       )}

@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 
 //import { useInView } from "react-intersection-observer";
+import { LoadMore } from "~/components/LoadMore";
 import { UniversalPostRendererATURILoader } from "~/components/UniversalPostRenderer";
 import { useAuth } from "~/providers/UnifiedAuthProvider";
 import {
@@ -121,9 +122,6 @@ export function InfiniteCustomFeed({
       {/* allPosts?: {allPosts ? "true" : "false"}
       hasNextPage?: {hasNextPage ? "true" : "false"}
       isFetchingNextPage?: {isFetchingNextPage ? "true" : "false"} */}
-      {isFetchingNextPage && (
-        <div className="p-4 text-center text-gray-500">Loading more...</div>
-      )}
       {isError && !isFetchingNextPage && (
         <FeedError
           message={error.message}
@@ -132,17 +130,14 @@ export function InfiniteCustomFeed({
           retrying={isRefetching}
         />
       )}
-      {hasNextPage && !isFetchingNextPage && !isError && (
-        <button
-          onClick={() => fetchNextPage()}
-          className="w-[calc(100%-2rem)] mx-4 my-4 px-4 py-2 bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 font-semibold"
-        >
-          Load More Posts
-        </button>
-      )}
-      {!hasNextPage && !isError && (
-        <div className="p-4 text-center text-gray-500">End of feed.</div>
-      )}
+      <LoadMore
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        isError={isError}
+        onLoadMore={() => fetchNextPage()}
+        label="Posts"
+        endLabel="End of feed."
+      />
       <button
         onClick={handleRefresh}
         disabled={isRefetching}

@@ -6,6 +6,7 @@ import { useAtom } from "jotai";
 import * as React from "react";
 
 import { Header } from "~/components/Header";
+import { LoadMore } from "~/components/LoadMore";
 import { UniversalPostRendererATURILoader } from "~/components/UniversalPostRenderer";
 import { useAuth } from "~/providers/UnifiedAuthProvider";
 import { enableBookmarksAtom } from "~/utils/atoms";
@@ -83,15 +84,12 @@ function SavedPosts() {
           {bookmarks.map((bookmark) => (
             <SavedPost key={bookmark.subject.uri} bookmark={bookmark} />
           ))}
-          {query.isFetchingNextPage ? <Notice>Loading more...</Notice> : null}
-          {query.hasNextPage && !query.isFetchingNextPage ? (
-            <button
-              onClick={() => void query.fetchNextPage()}
-              className="mx-4 my-4 w-[calc(100%-2rem)] rounded-lg bg-gray-100 px-4 py-2 font-semibold text-gray-800 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
-            >
-              Load more
-            </button>
-          ) : null}
+          <LoadMore
+            hasNextPage={query.hasNextPage}
+            isFetchingNextPage={query.isFetchingNextPage}
+            isError={query.isError}
+            onLoadMore={() => void query.fetchNextPage()}
+          />
         </>
       )}
     </div>

@@ -10,6 +10,7 @@ import Login from "~/components/Login";
 import { TripleToggle } from "~/components/TripleToggle";
 import {
   appviewUrlAtom,
+  autoLoadNextPageAtom,
   bookmarksServiceDidAtom,
   constellationURLAtom,
   defaultAppviewURL,
@@ -97,6 +98,12 @@ export function Settings() {
         atom={enableLighterDarkAtom}
         title={"Lighter Dark Mode"}
         description={"Lighter central column in dark mode"}
+      />
+      <div className="h-4" />
+      <SwitchSetting
+        atom={autoLoadNextPageAtom}
+        title={"Auto-load next page"}
+        description={"Automatically load more as you scroll"}
       />
 
       <SettingHeading title="Network Configuration" />

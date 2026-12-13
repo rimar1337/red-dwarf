@@ -273,8 +273,7 @@ export function Home({ hidden = false }: { hidden?: boolean }) {
       window.removeEventListener("keydown", onInput);
       window.removeEventListener("pointerdown", onInput);
     };
-    // input only takes over once the position is reachable; until then
-    // stray wheel/gesture events must not kill the watcher
+    // input only takes over once the position is reachable
     const onInput = () => {
       const maxScroll =
         document.documentElement.scrollHeight - window.innerHeight;

@@ -6,6 +6,7 @@ import { useEffect, useMemo } from "react";
 
 import { HOST_TITLE } from "~/../policy";
 import { Header } from "~/components/Header";
+import { LoadMore } from "~/components/LoadMore";
 import { Import } from "~/components/Import";
 import {
   ReusableTabRoute,
@@ -212,6 +213,7 @@ function LycanTab({
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isError,
     isLoading: arePostsLoading,
   } = useInfiniteQueryLycanSearch({ query: query, type: type });
 
@@ -246,17 +248,13 @@ function LycanTab({
       {arePostsLoading && posts.length === 0 && (
         <div className="p-4 text-center text-gray-500">Loading posts...</div>
       )}
-      {isFetchingNextPage && (
-        <div className="p-4 text-center text-gray-500">Loading more...</div>
-      )}
-      {hasNextPage && !isFetchingNextPage && (
-        <button
-          onClick={() => fetchNextPage()}
-          className="w-[calc(100%-2rem)] mx-4 my-4 px-4 py-2 bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 font-semibold"
-        >
-          Load More Posts
-        </button>
-      )}
+      <LoadMore
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        isError={isError}
+        onLoadMore={() => fetchNextPage()}
+        label="Posts"
+      />
       {posts.length === 0 && !arePostsLoading && (
         <div className="p-4 text-center text-gray-500">No posts found.</div>
       )}
