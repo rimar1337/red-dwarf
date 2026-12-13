@@ -4,7 +4,12 @@ import {
   useInfiniteQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { createFileRoute, Outlet, useMatchRoute } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Outlet,
+  useLocation,
+  useMatchRoute,
+} from "@tanstack/react-router";
 import { useAtom, useAtomValue } from "jotai";
 import { loadable } from "jotai/utils";
 import React, { useLayoutEffect } from "react";
@@ -36,6 +41,42 @@ import {
 } from "~/utils/useQuery";
 
 //const HANDLE_DID_CACHE_TIMEOUT = 60 * 60 * 1000; // 1 hour
+
+// history keys already landed on; re-landing on one means back/forward
+// and the router is restoring that entry's scroll position
+const seenPostKeys = new Set<string>();
+const savedScrollByKey = new Map<string, number>();
+
+// persisted across reloads (session-scoped, like the router's own scroll
+// cache) so back/forward after a refresh still counts as restored
+const POST_SCROLL_STORAGE_KEY = "red-dwarf-post-scroll-v1";
+try {
+  const raw = sessionStorage.getItem(POST_SCROLL_STORAGE_KEY);
+  if (raw) {
+    const parsed = JSON.parse(raw) as {
+      seen?: string[];
+      saved?: [string, number][];
+    };
+    parsed.seen?.forEach((k) => seenPostKeys.add(k));
+    parsed.saved?.forEach(([k, v]) => savedScrollByKey.set(k, v));
+  }
+} catch {
+  // storage unavailable; in-memory only
+}
+function persistPostScrollState() {
+  try {
+    sessionStorage.setItem(
+      POST_SCROLL_STORAGE_KEY,
+      JSON.stringify({
+        seen: [...seenPostKeys],
+        saved: [...savedScrollByKey],
+      }),
+    );
+  } catch {
+    // storage unavailable; in-memory only
+  }
+}
+window.addEventListener("pagehide", persistPostScrollState);
 
 export const Route = createFileRoute("/profile/$did/post/$rkey")({
   component: RouterWrapper,
@@ -71,6 +112,22 @@ export function ProfilePostComponent({
   const showMainPostRoute =
     !!matchRoute({ to: "/profile/$did/post/$rkey" }) ||
     !!matchRoute({ to: "/profile/$did/post/$rkey/image/$i" });
+
+  const location = useLocation();
+  const navKey = (location.state as { __TSR_key?: string } | null)?.__TSR_key;
+  // captured at mount only: location updates bleed into the old mount
+  // before it remounts, which would poison the seen set with the new key
+  const [mountNavKey] = React.useState(() => navKey);
+  const [mountPathname] = React.useState(() => location.pathname);
+  const [restored] = React.useState(
+    () => mountNavKey !== undefined && seenPostKeys.has(mountNavKey),
+  );
+  React.useEffect(() => {
+    if (mountNavKey !== undefined) {
+      seenPostKeys.add(mountNavKey);
+      persistPostScrollState();
+    }
+  }, [mountNavKey]);
 
   //const { get, set } = usePersistentStore();
   const queryClient = useQueryClient();
@@ -412,8 +469,38 @@ export function ProfilePostComponent({
   const [parentsLoading, setParentsLoading] = React.useState(false);
 
   const mainPostRef = React.useRef<HTMLDivElement>(null);
+  const parentsRef = React.useRef<HTMLDivElement>(null);
   //const hasPerformedInitialLayout = React.useRef(false);
   const hasScrolled = React.useRef(false);
+  const stopReanchorRef = React.useRef<(() => void) | null>(null);
+
+  React.useEffect(() => () => stopReanchorRef.current?.(), []);
+
+  // our own scroll record per history key: the router restores against
+  // the first (still short) layout and clamps, so restored entries
+  // re-apply this once parents are in
+  React.useEffect(() => {
+    const key = mountNavKey;
+    if (key === undefined) return;
+    if (!savedScrollByKey.has(key)) savedScrollByKey.set(key, window.scrollY);
+    const save = () => {
+      if (restored && !hasScrolled.current) return;
+      // the destination page may already have scrolled us by the time
+      // cleanup runs; only record while this entry is still current
+      if (window.location.pathname !== mountPathname) return;
+      savedScrollByKey.set(key, window.scrollY);
+    };
+    const saveAndPersist = () => {
+      save();
+      persistPostScrollState();
+    };
+    window.addEventListener("scroll", save, { passive: true });
+    window.addEventListener("click", saveAndPersist, true);
+    return () => {
+      window.removeEventListener("scroll", save);
+      window.removeEventListener("click", saveAndPersist, true);
+    };
+  }, []);
 
   //const [layoutReady, setLayoutReady] = React.useState(false);
 
@@ -440,16 +527,77 @@ export function ProfilePostComponent({
   //   }
   // }, [parents, showMainPostRoute]);
 
+  // fresh entries start at the top (the loading-parents row lives up
+  // there); restored entries keep what the router is restoring
+  useLayoutEffect(() => {
+    if (!restored) window.scrollTo(0, 0);
+  }, []);
+
   useLayoutEffect(() => {
     // console.log("USELAYOUTEFFECT: ", hasScrolled.current ? "true" : "false")
     if (!hasScrolled.current) {
       if ((parents.length > 0 && !parentsLoading) || noParents) {
         // console.log("SETTING TRUE!! parents.length > 0 && !parentsLoading || noParents")
         hasScrolled.current = true;
-        mainPostRef.current?.scrollIntoView({
-          behavior: "instant",
-          block: "start",
-        });
+        const savedY = restored
+          ? savedScrollByKey.get(mountNavKey ?? "")
+          : undefined;
+        if (!restored || savedY !== undefined) {
+          const place = (delta: number) => {
+            if (restored) window.scrollTo(0, (savedY ?? 0) + delta);
+            else
+              mainPostRef.current?.scrollIntoView({
+                behavior: "instant",
+                block: "start",
+              });
+          };
+          place(0);
+          // parents above the anchor keep settling after this (badges, polls,
+          // fonts); browsers without scroll anchoring drift by however much
+          // they grow, so re-anchor until the user takes over scrolling
+          const container = parentsRef.current;
+          if (container && typeof ResizeObserver !== "undefined") {
+            stopReanchorRef.current?.();
+            let raf = 0;
+            let stopped = false;
+            let retryIds: ReturnType<typeof setTimeout>[] = [];
+            const stop = () => {
+              if (stopped) return;
+              stopped = true;
+              cancelAnimationFrame(raf);
+              ro.disconnect();
+              window.removeEventListener("wheel", stop);
+              window.removeEventListener("touchstart", stop);
+              window.removeEventListener("keydown", stop);
+              window.removeEventListener("pointerdown", stop);
+              clearTimeout(timeoutId);
+              retryIds.forEach(clearTimeout);
+            };
+            const baseH = container.getBoundingClientRect().height;
+            let lastDelta = 0;
+            const ro = new ResizeObserver((entries) => {
+              lastDelta = entries[0].contentRect.height - baseH;
+              cancelAnimationFrame(raf);
+              raf = requestAnimationFrame(() => {
+                if (!stopped) place(lastDelta);
+              });
+            });
+            const timeoutId = setTimeout(stop, 10_000);
+            ro.observe(container);
+            // later commits (replies loading) can still clobber the scroll
+            // via the router's restore-copy path; re-anchor a few times
+            retryIds = [300, 900, 2000].map((ms) =>
+              setTimeout(() => {
+                if (!stopped) place(lastDelta);
+              }, ms),
+            );
+            window.addEventListener("wheel", stop, { passive: true });
+            window.addEventListener("touchstart", stop, { passive: true });
+            window.addEventListener("keydown", stop);
+            window.addEventListener("pointerdown", stop);
+            stopReanchorRef.current = stop;
+          }
+        }
       }
       // console.log("SCROLLINTOVIEW")
       // const id1 = requestAnimationFrame(() => {
@@ -598,7 +746,7 @@ export function ProfilePostComponent({
           )}
 
           {/* we should use the reply lines here thats provided by UPR*/}
-          <div style={{ maxWidth: 600, padding: 0 }}>
+          <div ref={parentsRef} style={{ maxWidth: 600, padding: 0 }}>
             {parents.map((parent, index) => (
               <UniversalPostRendererATURILoader
                 key={parent.uri}

@@ -252,10 +252,42 @@ export function Home({ hidden = false }: { hidden?: boolean }) {
   }, [scrollPositions]);
 
   useLayoutEffect(() => {
-    if (isRestoring) return;
-    const savedPosition = scrollPositions[selectedFeedUri ?? "null"] ?? 0;
+    if (isRestoring || !selectedFeedUri) return;
+    const savedPosition = scrollPositions[selectedFeedUri] ?? 0;
 
     window.scrollTo({ top: savedPosition, behavior: "instant" });
+    if (!savedPosition) return;
+    // feed may still be loading (prefs/feed queries after a refresh);
+    // keep re-applying until the saved position is actually reachable,
+    // and for a while after in case a later commit clobbers it
+    let stopped = false;
+    let retryIds: ReturnType<typeof setTimeout>[] = [];
+    const stop = () => {
+      if (stopped) return;
+      stopped = true;
+      ro.disconnect();
+      clearTimeout(timeoutId);
+      retryIds.forEach(clearTimeout);
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchstart", stop);
+      window.removeEventListener("keydown", stop);
+    };
+    const ro = new ResizeObserver(() => {
+      if (stopped) return;
+      window.scrollTo({ top: savedPosition, behavior: "instant" });
+    });
+    const timeoutId = setTimeout(stop, 10_000);
+    ro.observe(document.documentElement);
+    retryIds = [600, 1800, 3500].map((ms) =>
+      setTimeout(() => {
+        if (!stopped)
+          window.scrollTo({ top: savedPosition, behavior: "instant" });
+      }, ms),
+    );
+    window.addEventListener("wheel", stop, { passive: true });
+    window.addEventListener("touchstart", stop, { passive: true });
+    window.addEventListener("keydown", stop);
+    return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedFeedUri, isRestoring]);
 
