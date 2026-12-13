@@ -268,15 +268,25 @@ export function Home({ hidden = false }: { hidden?: boolean }) {
       ro.disconnect();
       clearTimeout(timeoutId);
       retryIds.forEach(clearTimeout);
-      window.removeEventListener("wheel", stop);
-      window.removeEventListener("touchstart", stop);
-      window.removeEventListener("keydown", stop);
+      window.removeEventListener("wheel", onInput);
+      window.removeEventListener("touchstart", onInput);
+      window.removeEventListener("keydown", onInput);
+      window.removeEventListener("pointerdown", onInput);
+    };
+    // input only takes over once the position is reachable; until then
+    // stray wheel/gesture events must not kill the watcher
+    const onInput = () => {
+      const maxScroll =
+        document.documentElement.scrollHeight - window.innerHeight;
+      if (maxScroll < savedPosition) return;
+      stop();
     };
     const ro = new ResizeObserver(() => {
       if (stopped) return;
       window.scrollTo({ top: savedPosition, behavior: "instant" });
     });
-    const timeoutId = setTimeout(stop, 10_000);
+    // backstop only; the load chain can exceed 10s on slow devices
+    const timeoutId = setTimeout(stop, 30_000);
     ro.observe(document.documentElement);
     retryIds = [600, 1800, 3500].map((ms) =>
       setTimeout(() => {
@@ -284,9 +294,10 @@ export function Home({ hidden = false }: { hidden?: boolean }) {
           window.scrollTo({ top: savedPosition, behavior: "instant" });
       }, ms),
     );
-    window.addEventListener("wheel", stop, { passive: true });
-    window.addEventListener("touchstart", stop, { passive: true });
-    window.addEventListener("keydown", stop);
+    window.addEventListener("wheel", onInput, { passive: true });
+    window.addEventListener("touchstart", onInput, { passive: true });
+    window.addEventListener("keydown", onInput);
+    window.addEventListener("pointerdown", onInput, { passive: true });
     return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedFeedUri, isRestoring]);

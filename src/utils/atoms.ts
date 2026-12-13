@@ -1,5 +1,5 @@
 import { atom, createStore, useAtomValue } from "jotai";
-import { atomWithStorage } from "jotai/utils";
+import { atomWithStorage, createJSONStorage } from "jotai/utils";
 import { useEffect } from "react";
 
 import { HOST_DEFAULT_HUE } from "~/../policy";
@@ -24,6 +24,9 @@ export const homeFeedSelectionAtom = atomWithStorage<HomeFeedSelection>(
 export const feedScrollPositionsAtom = atomWithStorage<Record<string, number>>(
   "feedscrollpositions",
   {},
+  createJSONStorage<Record<string, number>>(),
+  // read on init: home's restore effect needs the position on its first pass
+  { getOnInit: true },
 );
 
 type TabRouteScrollState = {
