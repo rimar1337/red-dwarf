@@ -13,6 +13,7 @@ export const MAX_IMAGES = 10;
 export const LEGACY_IMAGES_MAX = 4;
 export const MAX_DIMENSION = 2000;
 export const MAX_BYTES = 1_000_000;
+export const MAX_ALT_TEXT = 2000;
 
 function makeCanvas(width: number, height: number) {
   const canvas = document.createElement("canvas");

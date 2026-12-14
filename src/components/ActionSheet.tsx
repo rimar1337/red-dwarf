@@ -2,35 +2,28 @@ import { Dialog, Popover } from "radix-ui";
 import * as React from "react";
 
 /**
- * Short option lists: a modal bottom sheet on mobile, an anchored context menu
- * on desktop. `ModalSheet` keeps the dialog variant for forms and
- * confirmations, not for lists of actions. Radix owns focus, Esc and
- * outside-click handling; dismissal should not be reimplemented here.
+ * Short option lists go to a bottom sheet on mobile and an anchored menu on
+ * desktop. Radix owns focus, esc and outside click, so dismissal isn't
+ * reimplemented here.
  */
 
 type ActionSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   trigger?: React.ReactNode;
-  /** Accessible name. Rendered as the sheet title on mobile only. */
   title: string;
-  /** Keep the accessible name but skip the visible title row. */
   hideTitle?: boolean;
-  /** Pinned row above the scroll body. Replaces the title row. */
   header?: React.ReactNode;
-  /** When false, drag-to-dismiss is disabled; Escape, outside click, and onOpenChange still fire. */
+  /** When false, drag-to-dismiss is off. Escape, outside click and onOpenChange still fire. */
   dismissible?: boolean;
   children: React.ReactNode;
-  /** Action row for the dialog variant. */
   footer?: React.ReactNode;
-  /** Replaces the default footer padding, e.g. for a bordered toolbar. */
   footerClassName?: string;
-  /** Full viewport height on mobile, at least 400px on desktop; lifts above the virtual keyboard. For the composer. */
+  /** Full height on mobile, at least 400px on desktop; lifts above the keyboard. For the composer. */
   fullHeight?: boolean;
-  /** Desktop only: align to the top with 64px top/bottom margins instead of centering. Mobile unchanged. */
   topAligned?: boolean;
-  /** Desktop max width of the dialog. Ignored by the action sheet variant. */
   size?: keyof typeof MODAL_WIDTH;
+  showClose?: boolean;
 };
 
 const ActionSheetCloseContext = React.createContext<{ close: () => void }>({
@@ -206,6 +199,7 @@ function BottomSheet({
   fullHeight = false,
   topAligned = false,
   dismissible = true,
+  showClose = false,
 }: ActionSheetProps & { modal?: boolean }) {
   const close = React.useCallback(() => onOpenChange(false), [onOpenChange]);
   const drag = useSheetDrag(open, close, dismissible);
@@ -252,10 +246,20 @@ function BottomSheet({
           {header ? (
             <div className="shrink-0">{header}</div>
           ) : hideTitle ? null : (
-            <div className="flex min-h-[60px] shrink-0 items-center px-6 py-3">
+            <div className="flex min-h-[60px] shrink-0 items-center justify-between gap-4 px-6 py-3">
               <div className="text-[22px] leading-7 text-gray-900 dark:text-gray-100">
                 {title}
               </div>
+              {showClose ? (
+                <button
+                  type="button"
+                  aria-label="Close"
+                  onClick={close}
+                  className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-gray-100 sm:flex dark:text-gray-300 dark:hover:bg-gray-800"
+                >
+                  <IconMdiClose className="h-5 w-5" />
+                </button>
+              ) : null}
             </div>
           )}
 

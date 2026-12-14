@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { ModalSheet } from "../ActionSheet";
 import { Button } from "../Button";
-import { HitSlopButton } from "../UtilityFunctions";
-import type { HeldImage } from "./images";
+import { graphemeLength, HitSlopButton } from "../UtilityFunctions";
+import { type HeldImage, MAX_ALT_TEXT } from "./images";
 
 export function ImageDraftEditor({
   disabled,
@@ -46,6 +46,9 @@ export function ImageDraftEditor({
     editingAltId !== null
       ? (images.find((image) => image.id === editingAltId) ?? null)
       : null;
+  const altCharsLeft = editingImage
+    ? MAX_ALT_TEXT - graphemeLength(editingImage.alt)
+    : MAX_ALT_TEXT;
 
   return (
     <div className="space-y-2">
@@ -55,13 +58,21 @@ export function ImageDraftEditor({
             key={image.id}
             className="relative aspect-square overflow-hidden rounded-lg border border-gray-300 bg-gray-200 dark:border-gray-700 dark:bg-gray-800"
           >
-            <img
-              src={image.previewUrl}
-              alt={image.alt}
-              className={`absolute inset-0 h-full w-full object-cover ${
-                image.processing ? "opacity-60" : ""
-              }`}
-            />
+            <button
+              type="button"
+              aria-label={image.alt ? "Edit alt text" : "Add alt text"}
+              onClick={() => setEditingAltId(image.id)}
+              disabled={disabled || image.processing}
+              className="absolute inset-0 block h-full w-full cursor-pointer disabled:cursor-default"
+            >
+              <img
+                src={image.previewUrl}
+                alt=""
+                className={`h-full w-full object-cover ${
+                  image.processing ? "opacity-60" : ""
+                }`}
+              />
+            </button>
             {image.processing && (
               <div className="absolute inset-0 flex items-center justify-center">
                 <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
@@ -106,9 +117,23 @@ export function ImageDraftEditor({
         }}
         title={"Alt text"}
         size="lg"
+        showClose
         footer={
-          <div className="flex justify-end">
-            <Button variant="primary" onClick={() => setEditingAltId(null)}>
+          <div className="flex items-center justify-end gap-3">
+            <span
+              className={`text-sm tabular-nums ${
+                altCharsLeft < 0
+                  ? "text-red-500"
+                  : "text-gray-500 dark:text-gray-400"
+              }`}
+            >
+              {altCharsLeft}
+            </span>
+            <Button
+              variant="primary"
+              onClick={() => setEditingAltId(null)}
+              disabled={altCharsLeft < 0}
+            >
               Done
             </Button>
           </div>
