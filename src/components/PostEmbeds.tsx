@@ -19,8 +19,10 @@ import { createPortal } from "react-dom";
 import ReactPlayer from "react-player";
 
 import { FeedItemRenderAturiLoader } from "~/routes/profile.$did";
+import { parseGifAlt, parseGifUri } from "~/utils/gif";
 
 import { ExternalLinkEmbed } from "./ExternalLinkEmbed";
+import { GifEmbed } from "./GifEmbed";
 import { LegacyRedDwarfPollEmbed } from "./LegacyRedDwarfPoll";
 import { TokimekiPollEmbed } from "./TokimekiPoll";
 import {
@@ -902,6 +904,19 @@ export function PostEmbeds({
         redactedLoading={redactedLoading}
       />
     );
+
+    // tenor/klipy picker gifs are external embeds with a known media host
+    const gif = parseGifUri(embed.external.uri);
+    if (gif) {
+      return (
+        <GifEmbed
+          media={gif}
+          thumb={embed.external.thumb}
+          alt={parseGifAlt(embed.external.description).alt}
+          redactedLoading={redactedLoading}
+        />
+      );
+    }
 
     const tokimekiRef = embed.external.associatedRefs?.find((ref) => {
       try {

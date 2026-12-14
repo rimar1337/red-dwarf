@@ -52,6 +52,7 @@ declare global {
   const IconMdiMoreHoriz: typeof import('~icons/mdi/more-horiz.jsx').default
   const IconMdiPencilOutline: typeof import('~icons/mdi/pencil-outline.jsx').default
   const IconMdiPin: typeof import('~icons/mdi/pin.jsx').default
+  const IconMdiPlay: typeof import('~icons/mdi/play.jsx').default
   const IconMdiPlayCircle: typeof import('~icons/mdi/play-circle.jsx').default
   const IconMdiPlus: typeof import('~icons/mdi/plus.jsx').default
   const IconMdiPoll: typeof import('~icons/mdi/poll.jsx').default
