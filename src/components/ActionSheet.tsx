@@ -24,6 +24,7 @@ type ActionSheetProps = {
   topAligned?: boolean;
   size?: keyof typeof MODAL_WIDTH;
   showClose?: boolean;
+  bodyRef?: React.Ref<HTMLDivElement>;
 };
 
 const ActionSheetCloseContext = React.createContext<{ close: () => void }>({
@@ -200,6 +201,7 @@ function BottomSheet({
   topAligned = false,
   dismissible = true,
   showClose = false,
+  bodyRef,
 }: ActionSheetProps & { modal?: boolean }) {
   const close = React.useCallback(() => onOpenChange(false), [onOpenChange]);
   const drag = useSheetDrag(open, close, dismissible);
@@ -263,7 +265,9 @@ function BottomSheet({
             </div>
           )}
 
-          <SheetBody close={close}>{children}</SheetBody>
+          <SheetBody close={close} bodyRef={bodyRef}>
+            {children}
+          </SheetBody>
 
           {footer ? (
             <div
@@ -324,13 +328,18 @@ function DesktopMenu({
 function SheetBody({
   close,
   children,
+  bodyRef,
 }: {
   close: () => void;
   children: React.ReactNode;
+  bodyRef?: React.Ref<HTMLDivElement>;
 }) {
   return (
     <ActionSheetCloseContext value={{ close }}>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-7 sm:pb-0">
+      <div
+        ref={bodyRef}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-7 sm:pb-0"
+      >
         {children}
       </div>
     </ActionSheetCloseContext>

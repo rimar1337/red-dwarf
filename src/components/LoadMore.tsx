@@ -17,6 +17,7 @@ export function LoadMore({
   onLoadMore,
   label,
   endLabel,
+  scrollRoot,
 }: {
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
@@ -24,6 +25,7 @@ export function LoadMore({
   onLoadMore: () => void;
   label?: string;
   endLabel?: string;
+  scrollRoot?: HTMLElement | null;
 }) {
   const autoLoad = useAtomValue(autoLoadNextPageAtom);
   const sentinelRef = React.useRef<HTMLDivElement>(null);
@@ -39,12 +41,17 @@ export function LoadMore({
   const awaitingPageRef = React.useRef(false);
 
   React.useEffect(() => {
+    // growth is measured on whichever element actually scrolls
+    const scrollerHeight = () =>
+      scrollRoot
+        ? scrollRoot.scrollHeight
+        : document.documentElement.scrollHeight;
     if (awaitingPageRef.current && !isFetchingNextPage) {
       awaitingPageRef.current = false;
       // a failed page says nothing about the cursor
       if (!isError)
         emptyPagesRef.current =
-          document.documentElement.scrollHeight > loadStartHeightRef.current
+          scrollerHeight() > loadStartHeightRef.current
             ? 0
             : emptyPagesRef.current + 1;
     }
@@ -54,21 +61,26 @@ export function LoadMore({
     if (!el) return;
     const request = () => {
       awaitingPageRef.current = true;
-      loadStartHeightRef.current = document.documentElement.scrollHeight;
+      loadStartHeightRef.current = scrollerHeight();
       onLoadMoreRef.current();
     };
+    const visibleEdge = scrollRoot
+      ? scrollRoot.getBoundingClientRect().bottom
+      : window.innerHeight;
     // catch-up: a landed page can sit in range with no crossing reported
-    if (el.getBoundingClientRect().top < window.innerHeight + LOAD_AHEAD_PX)
-      request();
+    if (el.getBoundingClientRect().top < visibleEdge + LOAD_AHEAD_PX) request();
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) request();
       },
-      { rootMargin: `${LOAD_AHEAD_PX}px 0px ${LOAD_AHEAD_PX}px 0px` },
+      {
+        root: scrollRoot ?? null,
+        rootMargin: `${LOAD_AHEAD_PX}px 0px ${LOAD_AHEAD_PX}px 0px`,
+      },
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [autoLoad, canLoad, isFetchingNextPage, isError]);
+  }, [autoLoad, canLoad, isFetchingNextPage, isError, scrollRoot]);
 
   return (
     <div className="flex min-h-[120px] items-center justify-center px-4 py-10">
