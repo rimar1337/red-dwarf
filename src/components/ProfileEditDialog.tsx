@@ -1,5 +1,5 @@
 import * as ATPAPI from "@atproto/api";
-import { AtUri, RichText } from "@atproto/api";
+import { AtUri } from "@atproto/api";
 import { TID } from "@atproto/common-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAtom } from "jotai";
@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { graphemeLength } from "~/components/UtilityFunctions";
 import { useAuth } from "~/providers/UnifiedAuthProvider";
 import { renderSnack } from "~/routes/__root";
 import { imgCDNAtom } from "~/utils/atoms";
@@ -245,7 +246,7 @@ function ProfileEditFields({
     avatarPreview ?? getAvatarUrl(imgcdn, profile, did) ?? undefined;
   const bannerSrc =
     bannerPreview ?? getBannerUrl(imgcdn, profile, did) ?? undefined;
-  const bioUsed = graphemeCount(description);
+  const bioUsed = graphemeLength(description);
   const draggedRow = drag
     ? rows.find((row) => row.key === drag.key)
     : undefined;
@@ -350,7 +351,7 @@ function ProfileEditFields({
       ["Pronouns", pronouns, LIMITS.pronouns],
     ] as const;
     for (const [name, value, max] of textFields) {
-      if (graphemeCount(value) > max) {
+      if (graphemeLength(value) > max) {
         setError(
           `${name} is too long. The maximum number of characters is ${max}.`,
         );
@@ -687,7 +688,7 @@ function LinkEditSheet({
   const provider = getSupportProvider(absoluteUrl(url) ?? "");
 
   const submit = () => {
-    if (graphemeCount(title) > LIMITS.linkTitle) {
+    if (graphemeLength(title) > LIMITS.linkTitle) {
       setError(
         `Title is too long. The maximum number of characters is ${LIMITS.linkTitle}.`,
       );
@@ -878,7 +879,7 @@ function M3Field({
   inputMode?: InputHTMLAttributes<HTMLInputElement>["inputMode"];
   className?: string;
 }) {
-  const used = max === undefined ? 0 : graphemeCount(value);
+  const used = max === undefined ? 0 : graphemeLength(value);
   const over = max !== undefined && used > max;
 
   return (
@@ -932,10 +933,6 @@ function CharCount({
       {max - used}
     </span>
   );
-}
-
-function graphemeCount(text: string): number {
-  return new RichText({ text }).graphemeLength;
 }
 
 function moveRow(rows: LinkRow[], key: string, to: number): LinkRow[] {

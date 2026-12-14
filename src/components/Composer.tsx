@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAtom, useStore } from "jotai";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 
+import { graphemeLength } from "~/components/UtilityFunctions";
 import { useAuth } from "~/providers/UnifiedAuthProvider";
 import { renderSnack } from "~/routes/__root";
 import {
@@ -353,20 +354,18 @@ function ComposerDialog({
     });
   }
 
-  const graphemes = (text: string) => new RichText({ text }).graphemeLength;
-
   const hasContent = drafts.some(
     (draft) => draft.text.trim().length > 0 || draft.embed !== null,
   );
   const hasInvalidDraft = drafts.some(
     (draft) =>
-      graphemes(draft.text) > MAX_POST_GRAPHEMES ||
+      graphemeLength(draft.text) > MAX_POST_GRAPHEMES ||
       (draft.embed?.kind === "poll" && !isPollDraftValid(draft.embed.poll)) ||
       (draft.embed?.kind === "images" &&
         (draft.embed.images.length === 0 ||
           draft.embed.images.some((image) => image.processing))),
   );
-  const activeCharsLeft = MAX_POST_GRAPHEMES - graphemes(activeDraft.text);
+  const activeCharsLeft = MAX_POST_GRAPHEMES - graphemeLength(activeDraft.text);
 
   const requestClose = () => {
     if (posting) return;

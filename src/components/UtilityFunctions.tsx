@@ -1,4 +1,4 @@
-import type { $Typed, Facet } from "@atproto/api";
+import { type $Typed, type Facet, RichText } from "@atproto/api";
 import * as React from "react";
 
 export const CACHE_TIMEOUT = 5 * 60 * 1000;
@@ -6,6 +6,11 @@ export const CACHE_TIMEOUT = 5 * 60 * 1000;
 
 export function asTyped<T extends { $type: string }>(obj: T): $Typed<T> {
   return obj as $Typed<T>;
+}
+
+// use this instead of calling RichText directly
+export function graphemeLength(text: string): number {
+  return new RichText({ text }).graphemeLength;
 }
 
 export const fullDateTimeFormat = (iso: string) => {
