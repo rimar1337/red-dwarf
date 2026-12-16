@@ -16,7 +16,7 @@ export const oauthClient = new BrowserOAuthClient({
   // The type assertion is needed because the static import isn't strictly typed
   clientMetadata: clientMetadata as ClientMetadata,
   handleResolver,
-  onDelete: (sub, cause) => {
+  onSessionDeleted: (sub, cause) => {
     oauthEvents.dispatchEvent(
       new CustomEvent('deleted', { detail: { sub, cause } }),
     )

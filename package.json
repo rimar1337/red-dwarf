@@ -12,9 +12,9 @@
     "postinstall": "patch-package"
   },
   "dependencies": {
-    "@atproto/api": "^0.20.34",
-    "@atproto/common-web": "^0.4.11",
-    "@atproto/oauth-client-browser": "^0.3.33",
+    "@atproto/api": "^0.34.1",
+    "@atproto/common-web": "^0.5.22",
+    "@atproto/oauth-client-browser": "^0.6.0",
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-dropdown-menu": "^2.1.16",
     "@radix-ui/react-hover-card": "^1.1.15",
@@ -30,10 +30,8 @@
     "@yornaath/batshit": "^0.14.0",
     "dompurify": "^3.3.0",
     "html-to-image": "^1.11.13",
-    "i": "^0.3.7",
     "idb-keyval": "^6.2.2",
     "jotai": "^2.13.1",
-    "npm": "^11.6.2",
     "radix-ui": "^1.4.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -70,7 +68,7 @@
     "unplugin-auto-import": "^20.2.0",
     "unplugin-icons": "^22.4.2",
     "vite": "^6.4.6",
-    "vitest": "^3.0.5",
+    "vitest": "^5.1.2",
     "web-vitals": "^4.2.4"
   }
 }

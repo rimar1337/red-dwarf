@@ -707,7 +707,7 @@ export function constructFeedSkeletonQuery(options?: {
           );
         }
         const url = `${pdsUrl}/xrpc/app.bsky.feed.getFeedSkeleton?feed=${encodeURIComponent(feedUri)}`;
-        const res = await agent.fetchHandler(url, {
+        const res = await agent.fetchHandler(url as `/${string}`, {
           method: "GET",
           headers: {
             "atproto-proxy": `${feedServiceDid}#bsky_fg`,
@@ -797,7 +797,9 @@ export function constructPreferencesQuery(
     queryFn: async () => {
       if (!agent || !pdsUrl) throw new Error("Agent or PDS URL not available");
       const url = `${pdsUrl}/xrpc/app.bsky.actor.getPreferences`;
-      const res = await agent.fetchHandler(url, { method: "GET" });
+      const res = await agent.fetchHandler(url as `/${string}`, {
+        method: "GET",
+      });
       if (!res.ok) throw new Error("Failed to fetch preferences");
       // todo, i just gave it real types (atproto api types) so theres gonna be a bunch of errors so pls fix thx
       return (await res.json()) as ATPAPI.AppBskyActorGetPreferences.OutputSchema;
@@ -916,7 +918,7 @@ export function constructInfiniteFeedSkeletonQuery(options: {
           );
         }
         const url = `${pdsUrl}/xrpc/app.bsky.feed.getFeedSkeleton?feed=${encodeURIComponent(feedUri)}${cursorParam}`;
-        const res = await agent.fetchHandler(url, {
+        const res = await agent.fetchHandler(url as `/${string}`, {
           method: "GET",
           headers: {
             "atproto-proxy": `${feedServiceDid}#bsky_fg`,
@@ -1063,7 +1065,7 @@ export function constructLycanStatusCheckQuery(options: {
     queryFn: async () => {
       if (isAuthed && agent && pdsUrl && feedServiceDid) {
         const url = `${pdsUrl}/xrpc/blue.feeds.lycan.getImportStatus`;
-        const res = await agent.fetchHandler(url, {
+        const res = await agent.fetchHandler(url as `/${string}`, {
           method: "GET",
           headers: {
             "atproto-proxy": `${feedServiceDid}#lycan`,
@@ -1109,7 +1111,7 @@ export function constructLycanRequestIndexQuery(options: {
     queryFn: async () => {
       if (isAuthed && agent && pdsUrl && feedServiceDid) {
         const url = `${pdsUrl}/xrpc/blue.feeds.lycan.startImport`;
-        const res = await agent.fetchHandler(url, {
+        const res = await agent.fetchHandler(url as `/${string}`, {
           method: "POST",
           headers: {
             "atproto-proxy": `${feedServiceDid}#lycan`,
@@ -1188,7 +1190,7 @@ export function constructLycanSearchQuery(options: {
     }: QueryFunctionContext): Promise<LycanSearchPage | undefined> => {
       if (isAuthed && agent && pdsUrl && feedServiceDid) {
         const url = `${pdsUrl}/xrpc/blue.feeds.lycan.searchPosts?query=${query}&collection=${type}${pageParam ? `&cursor=${pageParam}` : ""}`;
-        const res = await agent.fetchHandler(url, {
+        const res = await agent.fetchHandler(url as `/${string}`, {
           method: "GET",
           headers: {
             "atproto-proxy": `${feedServiceDid}#lycan`,
