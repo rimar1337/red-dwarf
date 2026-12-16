@@ -6,7 +6,7 @@ import {
   AtUri,
   type Facet,
 } from "@atproto/api";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import DOMPurify from "dompurify";
 import { useAtom } from "jotai";
@@ -221,6 +221,17 @@ export function UniversalPostRendererATURILoader_AppView({
   // todo: consider providing an option to opt into constellation counts instead of the appview's
   const { data, isLoading, isEnabled, isError, error } =
     useQuerySingularAVPostQuery({ aturi: atUri, avurl: avurl });
+  const queryClient = useQueryClient();
+  // appview posts aren't in the raw-record cache the composer reads for reply parents
+  useEffect(() => {
+    if (!data?.record) return;
+    if (queryClient.getQueryData(["post", atUri])) return;
+    queryClient.setQueryData(["post", atUri], {
+      uri: data.uri,
+      cid: data.cid,
+      value: data.record,
+    });
+  }, [data, atUri, queryClient]);
 
   const thereply = (data?.record as AppBskyFeedPost.Record)?.reply?.parent?.uri;
   const feedviewpostreplydid =
