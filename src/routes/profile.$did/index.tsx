@@ -1190,7 +1190,7 @@ export function FollowButton({
 
   return (
     <>
-      {identity?.did !== agent?.did ? (
+      {!identity?.did || identity.did !== agent?.did ? (
         <>
           {!(followRecords?.length && followRecords?.length > 0) ? (
             <button
