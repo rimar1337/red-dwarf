@@ -359,7 +359,11 @@ export function UniversalPostRendererATURILoader_AppView({
           $type: "app.bsky.actor.defs#profileViewDetailed",
         }}
         salt={atUri}
-        bottomReplyLine={selfBottomReplyLine}
+        bottomReplyLine={
+          maxReplies !== undefined && replies === 0
+            ? false
+            : selfBottomReplyLine
+        }
         topReplyLine={topReplyLine}
         bottomBorder={selfBottomBorder}
         feedviewpost={feedviewpost}
